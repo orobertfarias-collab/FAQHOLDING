@@ -1,0 +1,1359 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FAQ D&amp;P — Assistente de Perguntas e Respostas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root{
+    --ink:#1B2333;
+    --ink-soft:#3A4358;
+    --paper:#EAE7DC;
+    --paper-deep:#DFDBCC;
+    --surface:#FFFFFF;
+    --accent:#1F6F5C;
+    --accent-dark:#154E42;
+    --accent-soft:#DCEAE5;
+    --line:#D2CDB9;
+    --muted:#6B7280;
+    --danger:#8C3B3B;
+    --danger-soft:#F3E2DE;
+    --pending:#C2680C;
+    --pending-soft:#FBE7CE;
+    --radius:10px;
+    --shadow:0 1px 2px rgba(27,35,51,0.06), 0 6px 16px rgba(27,35,51,0.08);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:'IBM Plex Sans', Arial, sans-serif;
+    background:var(--paper);
+    color:var(--ink);
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  .mono{font-family:'IBM Plex Mono', monospace;}
+  a{color:var(--accent-dark);}
+
+  /* ---------- topbar ---------- */
+  .topbar{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:18px 28px;
+    background:var(--ink);
+    color:#fff;
+    position:sticky;top:0;z-index:30;
+    box-shadow:0 2px 10px rgba(0,0,0,0.18);
+  }
+  .brand{display:flex;align-items:center;gap:12px;}
+  .brand-mark{
+    font-family:'IBM Plex Mono', monospace;
+    font-weight:600;font-size:14px;letter-spacing:0.06em;
+    background:var(--accent);color:#fff;
+    padding:7px 10px;border-radius:6px;
+  }
+  .brand-name{font-weight:700;font-size:24px;letter-spacing:-0.01em;}
+  .tabs{display:flex;gap:6px;background:rgba(255,255,255,0.08);padding:4px;border-radius:10px;}
+  .tab-btn{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12.5px;letter-spacing:0.04em;text-transform:uppercase;
+    background:transparent;border:none;color:rgba(255,255,255,0.7);
+    padding:9px 14px;border-radius:7px;cursor:pointer;
+    transition:background .15s,color .15s;
+  }
+  .tab-btn:hover{color:#fff;}
+  .tab-btn.active{background:var(--accent);color:#fff;}
+  .tab-btn:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible{
+    outline:2px solid var(--accent-dark);outline-offset:2px;
+  }
+
+  main{max-width:980px;margin:0 auto;padding:36px 24px 80px;}
+  .view{display:none;}
+  .view.active{display:block;animation:fade .25s ease;}
+  @media (prefers-reduced-motion: reduce){ .view.active{animation:none;} }
+  @keyframes fade{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:translateY(0);}}
+
+  /* ---------- search module ---------- */
+  .search-module{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:26px 26px 20px;
+    box-shadow:var(--shadow);
+    margin-bottom:28px;
+  }
+  .search-label{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11.5px;letter-spacing:0.12em;color:var(--muted);
+    margin-bottom:12px;
+  }
+  .search-slot{
+    display:flex;gap:10px;position:relative;
+    background:var(--paper);
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:6px 6px 6px 14px;
+    box-shadow:inset 0 1px 3px rgba(0,0,0,0.07);
+  }
+  .search-slot input{
+    flex:1;border:none;background:transparent;
+    font-family:'IBM Plex Sans', sans-serif;
+    font-size:16px;color:var(--ink);padding:10px 4px;
+  }
+  .search-slot input::placeholder{color:#8b8f7e;}
+  .search-slot input:focus{outline:none;}
+  .btn-accent{
+    background:var(--accent);color:#fff;border:none;
+    font-family:'IBM Plex Sans', sans-serif;font-weight:600;font-size:14.5px;
+    padding:10px 18px;border-radius:6px;cursor:pointer;
+    transition:background .15s;white-space:nowrap;
+  }
+  .btn-accent:hover{background:var(--accent-dark);}
+  .btn-ghost{
+    background:#fff;color:var(--ink);border:1px solid var(--line);
+    font-family:'IBM Plex Sans', sans-serif;font-weight:500;font-size:13.5px;
+    padding:9px 14px;border-radius:6px;cursor:pointer;
+  }
+  .btn-ghost:hover{border-color:var(--ink);}
+  .btn-ghost.danger{color:var(--danger);}
+  .btn-ghost.danger:hover{border-color:var(--danger);background:var(--danger-soft);}
+
+  .suggestions{
+    margin-top:8px;background:#fff;border:1px solid var(--line);border-radius:8px;
+    box-shadow:var(--shadow);overflow:hidden;
+  }
+  .suggestions.hidden{display:none;}
+  .suggestion-item{
+    padding:11px 16px;font-size:14px;cursor:pointer;border-bottom:1px solid var(--line);
+    display:flex;justify-content:space-between;gap:10px;align-items:center;
+  }
+  .suggestion-item:last-child{border-bottom:none;}
+  .suggestion-item:hover{background:var(--accent-soft);}
+  .suggestion-tag{font-family:'IBM Plex Mono';font-size:10.5px;color:var(--muted);}
+
+  .chip-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;}
+  .chip{
+    font-family:'IBM Plex Mono', monospace;font-size:11.5px;letter-spacing:0.03em;
+    padding:6px 12px;border-radius:999px;border:1px solid var(--line);
+    background:#fff;color:var(--ink-soft);cursor:pointer;user-select:none;
+  }
+  .chip.active{background:var(--ink);color:#fff;border-color:var(--ink);}
+
+  .dept-select-row{display:flex;align-items:center;gap:12px;margin-top:16px;flex-wrap:wrap;position:relative;}
+  .dept-select-row .search-label{margin:0;}
+  .dept-combo{position:relative;}
+  .dept-select{
+    font-family:'IBM Plex Mono', monospace;font-size:13px;letter-spacing:0.02em;
+    color:var(--ink);background:#fff;
+    border:1.5px solid var(--ink);border-radius:7px;
+    padding:9px 34px 9px 14px;cursor:pointer;
+    display:flex;align-items:center;gap:10px;min-width:220px;text-align:left;
+    position:relative;
+  }
+  .dept-select::after{
+    content:'';position:absolute;right:12px;top:50%;width:9px;height:9px;
+    border-right:1.5px solid var(--ink);border-bottom:1.5px solid var(--ink);
+    transform:translateY(-65%) rotate(45deg);
+  }
+  .dept-select:hover{border-color:var(--accent-dark);}
+  .dept-select-hint{font-size:12px;color:var(--muted);}
+  .dept-combo-panel{
+    position:absolute;top:calc(100% + 6px);left:0;min-width:280px;max-height:320px;
+    overflow-y:auto;background:#fff;border:1px solid var(--line);border-radius:9px;
+    box-shadow:var(--shadow);z-index:25;
+  }
+  .dept-combo-panel.hidden{display:none;}
+  .dept-option{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding:10px 14px;font-size:13.5px;cursor:pointer;border-bottom:1px solid var(--line);
+  }
+  .dept-option:last-child{border-bottom:none;}
+  .dept-option:hover{background:var(--paper);}
+  .dept-option.has-match{background:var(--accent-soft);color:var(--accent-dark);font-weight:600;}
+  .dept-option.active{background:var(--ink);color:#fff;}
+  .dept-option.active.has-match{background:var(--accent-dark);color:#fff;}
+  .dept-option .match-count{
+    font-family:'IBM Plex Mono';font-size:10.5px;flex-shrink:0;
+    background:rgba(0,0,0,0.08);padding:2px 7px;border-radius:999px;
+  }
+  .dept-option.active .match-count{background:rgba(255,255,255,0.25);}
+
+
+  /* ---------- results ---------- */
+  .results-meta{font-size:13px;color:var(--muted);margin:0 0 14px 2px;}
+  .empty-state{
+    background:var(--surface);border:1px dashed var(--line);border-radius:12px;
+    padding:40px 24px;text-align:center;color:var(--ink-soft);
+  }
+  .empty-state .empty-title{font-size:17px;font-weight:600;margin-bottom:6px;color:var(--ink);}
+  .card-stack{display:flex;flex-direction:column;gap:16px;}
+  .faq-card{
+    display:flex;background:var(--surface);border:1px solid var(--line);
+    border-radius:10px;box-shadow:var(--shadow);overflow:hidden;
+  }
+  .faq-tab{
+    width:46px;flex-shrink:0;display:flex;align-items:center;justify-content:center;
+    color:#fff;position:relative;
+  }
+  .faq-tab span{
+    font-family:'IBM Plex Mono', monospace;font-size:11px;font-weight:600;
+    letter-spacing:0.06em;white-space:nowrap;
+    transform:rotate(-90deg);
+  }
+  .faq-body{padding:18px 22px 20px;flex:1;min-width:0;}
+  .faq-q{font-size:16.5px;font-weight:600;margin:0 0 10px;color:var(--ink);}
+  .faq-a-label{font-family:'IBM Plex Mono';font-size:10.5px;letter-spacing:0.1em;color:var(--accent-dark);margin-bottom:4px;}
+  .faq-a{font-size:14.5px;line-height:1.55;color:var(--ink-soft);margin:0 0 14px;white-space:pre-wrap;}
+  .faq-meta{display:flex;flex-wrap:wrap;gap:18px;font-size:13px;border-top:1px solid var(--line);padding-top:12px;}
+  .faq-meta div{min-width:140px;}
+  .faq-meta .lbl{font-family:'IBM Plex Mono';font-size:10px;letter-spacing:0.08em;color:var(--muted);display:block;margin-bottom:3px;}
+  .faq-obs{margin-top:12px;font-size:13.5px;color:var(--ink-soft);background:var(--paper);border-radius:6px;padding:10px 12px;white-space:pre-wrap;}
+  .faq-obs .obs-path{font-family:'IBM Plex Mono', monospace;font-size:12.5px;color:var(--accent-dark);word-break:break-word;}
+
+  /* ---------- anexo (documento) ---------- */
+  .faq-doc{
+    margin-top:10px;display:flex;flex-wrap:wrap;align-items:center;gap:10px;
+    background:var(--accent-soft);border:1px solid var(--line);border-radius:6px;padding:9px 12px;
+  }
+  .faq-doc .doc-name{font-size:13px;color:var(--accent-dark);font-weight:600;display:flex;align-items:center;gap:7px;min-width:0;}
+  .faq-doc .doc-name span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:320px;}
+  .btn-doc{
+    background:var(--accent);color:#fff;border:none;font-family:'IBM Plex Sans', sans-serif;
+    font-weight:600;font-size:13px;padding:7px 14px;border-radius:6px;cursor:pointer;text-decoration:none;
+    display:inline-flex;align-items:center;gap:6px;white-space:nowrap;
+  }
+  .btn-doc:hover{background:var(--accent-dark);}
+  .modal-field{display:flex;flex-direction:column;gap:6px;}
+  .modal-field .field-title{font-size:12.5px;font-weight:600;color:var(--ink-soft);}
+  .anexo-box{border:1px dashed var(--line);border-radius:8px;padding:12px;background:var(--paper);display:flex;flex-direction:column;gap:10px;}
+  .anexo-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;}
+  .anexo-pick{
+    background:#fff;color:var(--ink);border:1px solid var(--ink);border-radius:6px;
+    font-family:'IBM Plex Sans';font-weight:500;font-size:13px;padding:8px 13px;cursor:pointer;
+    display:inline-flex;align-items:center;gap:6px;
+  }
+  .anexo-pick:hover{border-color:var(--accent-dark);color:var(--accent-dark);}
+  .anexo-name{font-size:12.5px;color:var(--muted);font-family:'IBM Plex Mono';word-break:break-word;}
+  .anexo-name.has-file{color:var(--accent-dark);}
+
+  /* ---------- painel (dashboard) ---------- */
+  .metrics-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px;}
+  .metric-card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;box-shadow:var(--shadow);}
+  .metric-num{font-family:'IBM Plex Mono';font-size:28px;font-weight:600;color:var(--ink);}
+  .metric-lbl{font-size:12.5px;color:var(--muted);margin-top:4px;}
+  .panel-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  .panel-card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px 20px;box-shadow:var(--shadow);}
+  .panel-card h3{font-size:14px;margin:0 0 14px;font-family:'IBM Plex Mono';letter-spacing:0.04em;color:var(--ink-soft);text-transform:uppercase;font-weight:600;}
+  .bar-row{display:flex;align-items:center;gap:10px;margin-bottom:9px;font-size:13px;}
+  .bar-row .bar-label{width:130px;flex-shrink:0;color:var(--ink-soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .bar-track{flex:1;background:var(--paper);border-radius:4px;height:10px;overflow:hidden;}
+  .bar-fill{height:100%;border-radius:4px;}
+  .bar-count{width:30px;text-align:right;font-family:'IBM Plex Mono';font-size:12px;color:var(--muted);}
+  ol#top-consulted, ul#recent-additions{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;}
+  ol#top-consulted li, ul#recent-additions li{font-size:13.5px;display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding-bottom:8px;}
+  ol#top-consulted li:last-child, ul#recent-additions li:last-child{border-bottom:none;padding-bottom:0;}
+  .rank-num{font-family:'IBM Plex Mono';color:var(--accent-dark);font-weight:600;margin-right:6px;}
+  table.ranking{width:100%;border-collapse:collapse;font-size:13px;}
+  table.ranking th{text-align:left;font-family:'IBM Plex Mono';font-size:10.5px;letter-spacing:0.06em;color:var(--muted);text-transform:uppercase;padding:6px 8px;border-bottom:1px solid var(--line);}
+  table.ranking td{padding:8px 8px;border-bottom:1px solid var(--line);}
+  table.ranking tr:last-child td{border-bottom:none;}
+  .muted-note{color:var(--muted);font-size:13px;}
+
+  /* ---------- gestao ---------- */
+  .gestao-toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:18px;}
+  .gestao-toolbar input{
+    flex:1;min-width:180px;padding:9px 12px;border:1px solid var(--line);border-radius:6px;
+    font-family:'IBM Plex Sans';font-size:14px;background:#fff;
+  }
+  .file-label{position:relative;}
+  table.admin{width:100%;border-collapse:collapse;background:var(--surface);border-radius:10px;overflow:hidden;box-shadow:var(--shadow);}
+  table.admin th{text-align:left;font-family:'IBM Plex Mono';font-size:10.5px;letter-spacing:0.05em;color:var(--muted);text-transform:uppercase;padding:10px 12px;background:var(--paper);border-bottom:1px solid var(--line);}
+  table.admin td{padding:11px 12px;border-bottom:1px solid var(--line);font-size:13.5px;vertical-align:top;}
+  table.admin tr:last-child td{border-bottom:none;}
+  td.q-cell{max-width:280px;}
+  td.actions{white-space:nowrap;display:flex;gap:6px;}
+  .badge-dept{
+    font-family:'IBM Plex Mono';font-size:10.5px;color:#fff;padding:3px 8px;border-radius:5px;display:inline-block;
+  }
+  .small-btn{background:transparent;border:1px solid var(--line);border-radius:5px;padding:5px 9px;font-size:12px;cursor:pointer;}
+  .small-btn:hover{border-color:var(--ink);}
+  a.small-btn{text-decoration:none;color:var(--ink);display:inline-flex;align-items:center;gap:5px;}
+  a.small-btn:hover{color:var(--accent-dark);}
+  .small-btn.danger:hover{border-color:var(--danger);color:var(--danger);}
+
+  /* ---------- modal ---------- */
+  .modal-overlay{
+    position:fixed;inset:0;background:rgba(27,35,51,0.45);
+    display:flex;align-items:center;justify-content:center;z-index:50;padding:20px;
+  }
+  .modal-overlay.hidden{display:none;}
+  .modal{background:#fff;border-radius:12px;padding:26px;max-width:540px;width:100%;max-height:88vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,0.3);}
+  .modal h3{margin:0 0 16px;font-size:18px;}
+  .modal form{display:flex;flex-direction:column;gap:14px;}
+  .modal label{font-size:12.5px;font-weight:600;color:var(--ink-soft);display:flex;flex-direction:column;gap:6px;}
+  .modal input, .modal textarea, .modal select{
+    font-family:'IBM Plex Sans';font-size:14px;padding:9px 11px;border:1px solid var(--line);border-radius:6px;
+    color:var(--ink);resize:vertical;
+  }
+  .modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:6px;}
+  /* login / acesso */
+  .user-area{display:flex;align-items:center;gap:10px;}
+  .user-btn{font-family:'IBM Plex Sans';font-size:13px;font-weight:600;color:#fff;background:var(--accent);border:none;padding:8px 14px;border-radius:7px;cursor:pointer;}
+  .user-btn:hover{background:var(--accent-dark);}
+  .user-name{color:#fff;font-size:13px;font-family:'IBM Plex Mono';opacity:.92;display:flex;align-items:center;gap:6px;}
+  /* status pendente */
+  .badge-status{font-family:'IBM Plex Mono';font-size:10px;letter-spacing:.06em;padding:3px 8px;border-radius:5px;font-weight:600;display:inline-block;white-space:nowrap;}
+  .badge-status.pend{background:var(--pending-soft);color:var(--pending);}
+  .badge-status.ok{background:var(--accent-soft);color:var(--accent-dark);}
+  tr.row-pending td{background:var(--pending-soft);}
+  tr.row-pending td.mono{color:var(--pending);font-weight:600;}
+  .faq-a.faq-pending{color:var(--pending);font-weight:600;background:var(--pending-soft);border-radius:6px;padding:10px 12px;}
+  .faq-tab.tab-pending{background:var(--pending)!important;}
+  .lock-note{color:var(--muted);font-size:12px;font-style:italic;white-space:nowrap;}
+  .pend-badge{display:inline-block;min-width:16px;text-align:center;background:var(--pending);color:#fff;font-family:'IBM Plex Mono';font-size:10.5px;padding:1px 6px;border-radius:999px;margin-left:4px;}
+  .pend-badge:empty{display:none;}
+  .pend-card{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--pending);border-radius:10px;box-shadow:var(--shadow);padding:16px 18px;margin-bottom:14px;}
+  .pend-card .pc-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap;}
+  .pend-card .pc-q{font-size:15.5px;font-weight:600;color:var(--ink);margin:0 0 8px;}
+  .pend-card .pc-meta{display:flex;gap:16px;flex-wrap:wrap;align-items:center;font-size:12.5px;color:var(--muted);font-family:'IBM Plex Mono';}
+
+  /* ---------- toast ---------- */
+  #toast{
+    position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);
+    background:var(--ink);color:#fff;padding:12px 20px;border-radius:8px;font-size:13.5px;
+    opacity:0;pointer-events:none;transition:opacity .2s, transform .2s;z-index:60;
+  }
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+  .skeleton{color:var(--muted);font-size:14px;padding:30px;text-align:center;}
+  footer.note{text-align:center;color:var(--muted);font-size:12px;margin-top:40px;}
+
+  @media (max-width:760px){
+    .topbar{padding:14px 16px;}
+    .brand-name{display:none;}
+    .tabs{gap:2px;}
+    .tab-btn{padding:8px 9px;font-size:11px;}
+    main{padding:24px 14px 60px;}
+    .metrics-grid{grid-template-columns:repeat(2,1fr);}
+    .panel-grid{grid-template-columns:1fr;}
+    .faq-meta div{min-width:120px;}
+    .gestao-toolbar{flex-direction:column;align-items:stretch;}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark">D&amp;P</span>
+    <span class="brand-name">FAQ D&amp;P</span>
+  </div>
+  <nav class="tabs" id="nav-tabs">
+    <button class="tab-btn active" data-view="consulta">Consulta</button>
+    <button class="tab-btn" id="tab-painel" data-view="painel" style="display:none;">Painel</button>
+    <button class="tab-btn" data-view="gestao">Gestão da Base</button>
+    <button class="tab-btn" id="tab-pendentes" data-view="pendentes" style="display:none;">Pendentes de resposta <span id="pend-count" class="pend-badge"></span></button>
+  </nav>
+  <div class="user-area" id="user-area"></div>
+</header>
+
+<main>
+
+  <!-- ===================== CONSULTA ===================== -->
+  <section id="view-consulta" class="view active">
+    <div class="search-module">
+      <div class="search-label">CONSULTAR BASE DE CONHECIMENTO</div>
+      <form id="search-form" class="search-slot" autocomplete="off">
+        <input id="search-input" type="text" placeholder="Digite sua pergunta ou uma palavra-chave..." aria-label="Campo de busca"/>
+        <button type="submit" class="btn-accent">Buscar</button>
+      </form>
+      <div id="suggestions" class="suggestions hidden"></div>
+      <div class="dept-select-row">
+        <span class="search-label" style="margin:0;">DEPARTAMENTO</span>
+        <div class="dept-combo" id="dept-combo">
+          <button type="button" id="dept-combo-btn" class="dept-select" aria-haspopup="listbox" aria-expanded="false">
+            <span id="dept-combo-label">Todos os departamentos</span>
+          </button>
+          <div id="dept-combo-panel" class="dept-combo-panel hidden" role="listbox"></div>
+        </div>
+        <span class="dept-select-hint">Após buscar, os departamentos com respostas para o termo aparecem destacados.</span>
+      </div>
+    </div>
+    <div id="results-meta" class="results-meta"></div>
+    <div id="results"></div>
+  </section>
+
+  <!-- ===================== PAINEL ===================== -->
+  <section id="view-painel" class="view">
+    <div class="metrics-grid" id="metrics-grid"></div>
+    <div class="panel-grid">
+      <div class="panel-card">
+        <h3>FAQs por departamento</h3>
+        <div id="dept-bars"></div>
+      </div>
+      <div class="panel-card">
+        <h3>Perguntas mais consultadas</h3>
+        <ol id="top-consulted"></ol>
+      </div>
+      <div class="panel-card">
+        <h3>Últimas inclusões</h3>
+        <ul id="recent-additions"></ul>
+      </div>
+      <div class="panel-card">
+        <h3>Ranking de acessos</h3>
+        <table class="ranking" id="ranking-table"></table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== GESTAO ===================== -->
+  <section id="view-gestao" class="view">
+    <div class="gestao-toolbar">
+      <button id="btn-new" class="btn-accent">+ Nova pergunta</button>
+      <input id="gestao-search" placeholder="Filtrar por pergunta, departamento..." aria-label="Filtrar registros"/>
+      <label id="import-label" class="btn-ghost file-label">Importar Excel
+        <input type="file" id="import-file" accept=".xlsx,.xls" hidden>
+      </label>
+      <button id="btn-export" class="btn-ghost">Exportar Excel</button>
+      <button id="btn-reset" class="btn-ghost danger">Restaurar base original</button>
+    </div>
+    <div id="gestao-table-wrap" class="skeleton">Carregando registros…</div>
+  </section>
+
+  <!-- ===================== PENDENTES ===================== -->
+  <section id="view-pendentes" class="view">
+    <div class="search-module" style="margin-bottom:20px;">
+      <div class="search-label">PERGUNTAS PENDENTES DE RESPOSTA</div>
+      <p class="muted-note" style="margin:6px 0 0;">Perguntas enviadas que ainda aguardam resposta oficial. Clique em “Responder” para concluir o cadastro.</p>
+    </div>
+    <div id="pendentes-wrap"></div>
+  </section>
+
+</main>
+
+<footer class="note">FAQ D&amp;P — protótipo funcional · respostas exibidas exclusivamente a partir da base cadastrada</footer>
+
+<!-- ===================== MODAL ===================== -->
+<div id="modal-overlay" class="modal-overlay hidden">
+  <div class="modal">
+    <h3 id="modal-title">Nova pergunta</h3>
+    <form id="faq-form">
+      <input type="hidden" id="f-id">
+      <label>Departamento
+        <select id="f-dept" name="departamento" required></select>
+      </label>
+      <label id="f-dept-new-wrap" style="display:none;">Novo departamento
+        <input id="f-dept-new" placeholder="Digite o nome do novo departamento">
+      </label>
+      <label>Pergunta
+        <textarea id="f-pergunta" name="pergunta" rows="2" required></textarea>
+      </label>
+      <label class="restricted">Resposta oficial
+        <textarea id="f-resposta" name="resposta" rows="4"></textarea>
+      </label>
+      <label class="restricted">Quem procurar
+        <input id="f-quem" name="quem" placeholder="Ex.: Equipe de RH">
+      </label>
+      <label class="restricted">Observação
+        <textarea id="f-obs" name="obs" rows="2"></textarea>
+      </label>
+      <label class="restricted">Link do documento
+        <input id="f-link" name="link" type="url" placeholder="https://... (cole aqui o link para download)">
+      </label>
+      <div class="modal-field restricted">
+        <span class="field-title">Documento anexo (PDF, JPEG, imagem)</span>
+        <div class="anexo-box">
+          <div class="anexo-row">
+            <button type="button" class="anexo-pick" id="f-anexo-pick">📎 Anexar arquivo</button>
+            <button type="button" class="btn-doc" id="f-anexo-view" style="display:none;">Ver arquivo</button>
+            <button type="button" class="small-btn danger" id="f-anexo-remove" style="display:none;">Remover</button>
+          </div>
+          <span class="anexo-name" id="f-anexo-name">Nenhum arquivo anexado.</span>
+          <input type="file" id="f-anexo-input" accept=".pdf,.jpg,.jpeg,.png,.gif,.webp,image/*,application/pdf" hidden>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" id="modal-cancel" class="btn-ghost">Cancelar</button>
+        <button type="submit" id="modal-submit" class="btn-accent">Salvar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ===================== LOGIN ===================== -->
+<div id="login-overlay" class="modal-overlay hidden">
+  <div class="modal" style="max-width:400px;">
+    <h3>Entrar — acesso restrito</h3>
+    <form id="login-form">
+      <label>Login
+        <input id="login-user" placeholder="ex.: katya.araujo" autocomplete="username" autocapitalize="off" autocorrect="off">
+      </label>
+      <label>Senha
+        <input id="login-pass" type="password" placeholder="Senha de acesso" autocomplete="current-password">
+      </label>
+      <p class="muted-note" style="margin:0;">Somente os 5 logins autorizados podem responder, editar e excluir perguntas.</p>
+      <div class="modal-actions">
+        <button type="button" id="login-cancel" class="btn-ghost">Cancelar</button>
+        <button type="submit" class="btn-accent">Entrar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* =======================================================================
+   FAQ D&P — protótipo funcional
+   - Base oficial (somente leitura) embutida abaixo
+   - Inclusões/edições/exclusões feitas pelo usuário ficam numa camada
+     separada ("overlay"), persistida via window.storage
+   - Busca: correspondência exata + por palavras-chave derivadas das
+     próprias perguntas/respostas cadastradas (sem uso de conhecimento externo)
+   ======================================================================= */
+
+const FAQ_BASE = [{"id": 1, "departamento": "Juridico", "pergunta": "Como saber o status do alvará (prefeitura ou vigilância) da Unidade?", "resposta": "Para saber o status dos alvarás das unidades, basta entrar em contato com o departamento Juridico/Legal que você receberá rapidamente a informação se o processo está concluído ou em andamento.", "quem": "Kethelyn Giovana", "obs": ""}, {"id": 2, "departamento": "Juridico", "pergunta": "Quem pode assinar os contratos?", "resposta": "Ver POLITICA DE PODERES E RESPONSABILIDADE DE ASSINATURA. Caso não encontre o que procura, acionar o responsável abaixo informado.", "quem": "Dr. Lucas Serafim", "obs": "A Política encontra-se em : SharePoint>Politicas e Manuais Operações > Políticas > Corporativo > Juridico ou SharePoint>Politicas e Manuais Administrativos > Políticas > Corporativo > Juridico"}, {"id": 3, "departamento": "Juridico", "pergunta": "Quais são os motivos que justificam a demissão por justa causa de um funcionário?", "resposta": "Resposta no Campo Observação", "quem": "Dra. Eduarda Ou Miguel", "obs": "De acordo com a clt (art. 482), as principais causas que podem ensejar a demissão por justa causa são: a) ato de improbidade – roubo, fraude, adulteração de documentos ou apresentar atestado falso, etc. b) incontinência de conduta ou mau procedimento – comportamentos imorais, agressivos ou incompatíveis com o ambiente de trabalho. c) negociação habitual sem permissão – quando o empregado realiza atividades concorrentes ou prejudiciais ao empregador. d) condenação criminal do empregado – caso não tenha havido suspensão da execução da pena. e) desídia no desempenho das funções – repetidas faltas leves, atrasos, descumprimento de tarefas. f) embriaguez habitual ou em serviço – uso de álcool ou drogas que afete a execução do trabalho. g) violação de segredo da empresa – divulgação de informações confidenciais. h) ato de indisciplina ou insubordinação – descumprimento de ordens ou regras. i) abandono de emprego – ausência prolongada e injustificada (em regra, 30 dias ou mais). j) ato lesivo à honra ou à boa fama – agressão verbal ou moral contra colegas, superiores ou terceiros no trabalho. k) agressão física – salvo em caso de legítima defesa própria ou de outrem. l) ofensas à honra ou agressões contra o empregador e superiores hierárquicos. m) prática constante de jogos de azar – dentro ou fora do ambiente de trabalho, quando prejudicar o serviço. n) perda da habilitação profissional – quando essencial para o trabalho (ex.: motorista que perde a cnh por infração grave)"}, {"id": 4, "departamento": "Juridico", "pergunta": "Qual é o tempo de estabilidade após o empregado receber auxílio-acidente ou auxílio-doença?", "resposta": "Resposta no Campo Observação", "quem": "Dra. Eduarda Ou Miguel", "obs": "a) auxílio-doença comum (b-31): não garante estabilidade. o empregado retorna sem direito à estabilidade no emprego. contudo, é sempre bom conferir na cct do empregado que por muitas vezes garante 30 dias de estabilidade (nesse caso precisa seguir a cct). b) auxílio-doença acidentário (b-91): quando o afastamento é decorrente de acidente de trabalho ou doença ocupacional, o empregado tem estabilidade de 12 meses a partir da alta previdenciária (art. 118 da lei 8.213/91). c) auxílio-acidente (b-94): também garante estabilidade de 12 meses a partir da concessão do benefício, pois caracteriza redução da capacidade laboral decorrente de acidente ou doença ocupacional."}, {"id": 5, "departamento": "Juridico", "pergunta": "Posso ser Prestador de Serviço — como Pessoa Jurídica — e começar a trabalhar sem CNPJ?", "resposta": "Não! É necessário, primeiramente, realizar o cadastro da empresa e apresentar todas as documentações exigidas para elaboração do contrato e liberação para inicio das atividades.", "quem": "Dr. Lucas Serafim", "obs": "A Política encontra-se em : SharePoint>Politicas e Manuais Operações > Políticas > RH > Contratação PJ ou SharePoint>Politicas e Manuais Administrativos > Políticas > RH > Contratação PJ"}, {"id": 6, "departamento": "Juridico", "pergunta": "Sou PJ. Posso trabalhar sem CNPJ se emitir RPA", "resposta": "Não. A modalidade RPA não é adotada pela empresa para contratações.", "quem": "Dr. Lucas Serafim", "obs": ""}, {"id": 7, "departamento": "CD", "pergunta": "Posso realizar o cancelamento do meu pedido diretamente pelo link?", "resposta": "Sim, porém, desde que sejam observadas as regras estabelecidas na Política de Operação Externa do CD e respeitado o prazo mínimo de 3 (três) dias úteis de antecedência em relação à data da rota.", "quem": "Vitor Albuquerque", "obs": "É expressamente proibida qualquer tentativa de manipulação ou alteração indevida dos prazos estabelecidos. \n\nA Política encontra-se em : SharePoint>Politicas e Manuais Operações > Políticas > CD"}, {"id": 8, "departamento": "Ver com Tamires", "pergunta": "Para quem devo enviar os cancelamentos de fornecedores que nos abastecem pelo sistema Ponto a Ponto?", "resposta": "Diretamente com o comprador da categoria", "quem": "Comprador da Categoria", "obs": ""}, {"id": 9, "departamento": "CD", "pergunta": "Quando falta um item na minha entrega que estava programado pelo CD, quem é responsável por abastecer essa ruptura?", "resposta": "O Gestor do CD deve avisar a unidade com antecedência e, se optar pelo Ponto a Ponto, cancelar o pedido do CD para que o comprador da categoria assuma a compra.", "quem": "de acordo com a opção de abastecimento", "obs": "POLÍTICA DE OPERAÇÃO DO CENTRO DE DISTRIBUIÇÃO (CD) \n4.6 Ruptura de Estoque\nEm situações de ruptura no CD:\n. A reposição será feita via ponto a ponto, coordenada entre o gestor logístico e o comprador da\ncategoria.\n. A unidade não deve abrir novo pedido para receber essa mercadoria.\n. O CD deverá suspender qualquer entrega avulsa não autorizada nesse modelo. \n\nA Política encontra-se em : SharePoint>Politicas e Manuais Operações > Políticas > CD"}, {"id": 10, "departamento": "Marketing", "pergunta": "Qual é o procedimento para solicitar etiquetas?", "resposta": "As solicitações de etiquetas devem ser realizadas diretamente pelo sistema Teknisa.", "quem": "Camilly Silva", "obs": ""}, {"id": 11, "departamento": "Marketing", "pergunta": "Qual é o procedimento para encaminhar demandas ao departamento de Marketing?", "resposta": "As demandas devem ser solicitadas através do GLPI, preenchendo o formulário correspondente com o máximo de informações possível. \nLembre-se de selecionar corretamente a categoria “Marketing” para facilitar o atendimento.", "quem": "Tainá Quirino", "obs": ""}, {"id": 12, "departamento": "Marketing", "pergunta": "Qual o caminho que encontro as Campanhas, Murall e Canall desenvolvidos pelo departamento de Marketing?", "resposta": "O acesso às campanhas e materiais visuais como Murall e Canall pode ser feito através do link do Drive, disponibilizado pelo time de Marketing. Caso não tenha acesso, entre em contato com o departamento para liberação.", "quem": "Tainá Quirino", "obs": ""}, {"id": 13, "departamento": "Marketing", "pergunta": "Qual é o procedimento para solicitar peças avulsas de comunicação visual (como placas, adesivos de lixeiras, logótipos, quadros, murais ou adesivos para refresqueiras) quando for necessário repor na unidade?", "resposta": "O procedimento deverá ser realizado através do formulário do GLPI, dentro da categoria correspondente à sua necessidade. Descreva com detalhes os itens solicitados para facilitar o atendimento e resposta correta.", "quem": "Tainá Quirino", "obs": "Prazo para atendimento 30 dias"}, {"id": 14, "departamento": "Planejamento", "pergunta": "Como posso verificar o periodo de consumo com base na data de entrega informada na solicitação de compras?", "resposta": "Seguir o passo a passo descrito no manual em PDF (Módulo de Planejamento – Calendário de Compras), páginas 03 a 06", "quem": "Ver Planejador por Coordenação", "obs": "O Manual encontra-se em : SharePoint>Politicas e Manuais Operações > Manuais > Planejamento"}, {"id": 15, "departamento": "Planejamento", "pergunta": "Como solicitar itens de durabilidade prolongada que não estão contemplados no planejamento, como balde, rodo/refil, vassoura/cabo, saco alvejado (pano de chão “xadrez” ou branco), pá de lixo, pulverizador, suporte RT e mop?", "resposta": "Todos os itens mencionados devem ser solicitados por e-mail à planejadora, que fará a inclusão manual na solicitação de compras em análise.", "quem": "Ver Planejador por Coordenação", "obs": ""}, {"id": 16, "departamento": "Planejamento", "pergunta": "Qual é a frequência correta para gerar a requisição de cada serviço?", "resposta": "A requisição deve ser gerada diariamente, com no máximo 03 dias de posterior em relação ao cardápio executado. Não é permitido gerar requisições de forma mensal, pois isso impacta negativamente em diversos processos, especialmente nos dias não úteis previamente previstos no sistema.", "quem": "Ver Planejador por Coordenação", "obs": ""}, {"id": 17, "departamento": "Planejamento", "pergunta": "Quando e como devem ser enviadas correções de receitas?", "resposta": "As correções devem ser enviadas sempre que houver necessidade de ajuste. Para isso, é necessário enviar um e-mail contendo: Nome da receita | Percapta correta | Descrição do item a ser ajustado.", "quem": "Ver Planejador por Coordenação", "obs": ""}, {"id": 18, "departamento": "Planejamento", "pergunta": "Quando e como ajustar os efetivos planejados dos serviços cadastrados?", "resposta": "Sempre que houver necessidade, o ajuste dos efetivos deve ser solicitado por e-mail, informando o nome do serviço, dia da semana, número de clientes e número de colaboradores próprios (apenas nos serviços que eles utilizam).", "quem": "Ver Planejador por Coordenação", "obs": ""}, {"id": 19, "departamento": "Planejamento", "pergunta": "Onde encontrar o manual com as principais atividades do planejamento?", "resposta": "Os Manuais encontram-se em : SharePoint>Politicas e Manuais Operações > Manuais > Planejamento", "quem": "Ver Planejador por Coordenação", "obs": ""}, {"id": 20, "departamento": "ProntoChef", "pergunta": "Meu pedido não chegou, o que devo fazer?", "resposta": "Encaminhe um e-mail para pedidos@prontochef.com.br com os detalhes do seu pedido. Em casos urgentes, entre em contato diretamente pelo ramal 255.", "quem": "Leonardo Emanuel", "obs": ""}, {"id": 21, "departamento": "ProntoChef", "pergunta": "Como fazer pedido?", "resposta": "Realizar o pedido através do Planejamento", "quem": "Leonardo Emanuel", "obs": ""}, {"id": 22, "departamento": "ProntoChef", "pergunta": "Qual o prazo minimo para realizar pedidos?", "resposta": "O prazo mínimo para solicitações é de 15 dias para pratos congelados e 7 dias para sobremesas.\n\n\n\n\n\n\n\n\n\nPerguntar ao ChatGPT", "quem": "Leonardo Emanuel", "obs": ""}, {"id": 23, "departamento": "ProntoChef", "pergunta": "Qual o valor para tabela de preços para unidades do grupo?", "resposta": "?????? é possivel anexar nossa tabela?", "quem": "Lucas Veronezzi", "obs": "Consultar a Tabela em : criar pasta para anexar a tabela de preços"}, {"id": 24, "departamento": "ProntoChef", "pergunta": "Qual é o dia previsto para a entrega do meu pedido?", "resposta": "A data seguirá a rota do CD da unidade, respeitando o prazo mínimo estabelecido para cada categoria.", "quem": "Leonardo Emanuel", "obs": ""}, {"id": 25, "departamento": "ProntoChef", "pergunta": "Posso ajustar meu pedido após inseridos em sistema?", "resposta": "Não, apenas o primeiro pedido inserido no sistema será considerado; quaisquer alterações posteriores não serão reconhecidas pelo sistema. Em casos emergenciais, favor contatar pedidos@prontochef.com.br.", "quem": "Leonardo Emanuel", "obs": ""}, {"id": 26, "departamento": "Recursos_Humanos", "pergunta": "Como posso acessar a convenção coletiva para explicar os benefícios aos meus colaboradores?", "resposta": "Você pode solicitar a convenção coletiva atualizada ao Departamento Pessoal, enviando um e-mail, para conhecer todas as cláusulas do nosso acordo.", "quem": "Marcio Ramos", "obs": ""}, {"id": 27, "departamento": "Recursos_Humanos", "pergunta": "Quando devo abrir uma vaga no GLPI e qual o passo a passo?", "resposta": "Em caso de substituição e aumento de quadro, com prévia autorização do coordenador ou gerente operacional, sem aprovação, a vaga fica aguardando autorização. Caso seu gestor aprove a troca, basta abrir chamado no GLPI - Formulário Abertura de Vagas com aval e aprovação da Coordenação e aguardar o RH enviar os candidatos / testes.", "quem": "Beatriz Araujo", "obs": ""}, {"id": 28, "departamento": "Recursos_Humanos", "pergunta": "Como comunicar o encerramento de uma vaga aberta no GLPI?", "resposta": "Em caso de cancelamento, você deverá enviar o número do chamado do GLPI a ser desconsiderado, evitando desencontro de informações.", "quem": "Beatriz Araujo", "obs": ""}, {"id": 29, "departamento": "Recursos_Humanos", "pergunta": "Qual a data limite para fazermos admissões? E o colaborador pode iniciar qualquer dia da semana?", "resposta": "Podemos contratar até o dia 20 de cada mês, para termos tempo hábil de análise de fechamento de folha e as admissões acontecem somente as segundas-feiras.", "quem": "Alessandra Santos", "obs": ""}, {"id": 30, "departamento": "Recursos_Humanos", "pergunta": "Como funciona o vale transporte admissional?", "resposta": "Ver campo observação", "quem": "Patricia Meireles", "obs": "No primeiro mês de trabalho, o valor referente ao vale-transporte será creditado em dinheiro semanalmente. \nA partir do segundo mês, o vale-transporte passará a ser creditado diretamente no cartão informado no formulário de benefícios, que deve ser preenchido no momento da admissão, com a conta corrente informada no formulário."}, {"id": 31, "departamento": "Recursos_Humanos", "pergunta": "Qual a data do crédito do vale transporte?", "resposta": "O pagamento é realizado quinzenalmente. os créditos são disponibilizados no dia 01 e no dia 16 de cada mês.", "quem": "Patricia Meireles", "obs": ""}, {"id": 32, "departamento": "Recursos_Humanos", "pergunta": "Qual a data do crédito do vale alimentação?", "resposta": "O pagamento ocorre todo dia 15 de cada mês. Para admissões, é necessário que o colaborador tenha trabalhado mais de 15 dias no mês anterior.", "quem": "Patricia Meireles", "obs": ""}, {"id": 33, "departamento": "Recursos_Humanos", "pergunta": "Quando posso perder o direito ao vale alimentação?", "resposta": "O benefício do vale alimentação será suspenso nos casos de faltas injustificadas.", "quem": "Patricia Meireles", "obs": ""}, {"id": 34, "departamento": "Recursos_Humanos", "pergunta": "É possível incluir meu marido na assistência médica?", "resposta": "Não. A inclusão é permitida somente para filhos com até 16 anos, ou até 21 anos caso estejam matriculados em curso superior, comprovados com o formulário da matrícula.", "quem": "Patricia Meireles", "obs": ""}, {"id": 35, "departamento": "Recursos_Humanos", "pergunta": "Qual setor é responsável pela solicitação de uniformes para os colaboradores?", "resposta": "O responsável pelo pedido é o Gerente da Unidade que deverá formalizar através do Sistema Teknisa - Módulo Uniformes e EPIs.", "quem": "Beatriz Araujo", "obs": ""}, {"id": 36, "departamento": "Recursos_Humanos", "pergunta": "Qual é o período considerado na folha de ponto?", "resposta": "O período da folha de ponto compreende do dia 16 de um mês até o dia 15 do mês seguinte.", "quem": "Anderson Souza", "obs": ""}, {"id": 37, "departamento": "Recursos_Humanos", "pergunta": "Quando devo enviar as informações do ponto?", "resposta": "As informações do ponto devem ser enviadas até o dia 20 de cada mês. Caso esta data coincida com feriados ou finais de semana, o envio deve ser antecipado.", "quem": "Anderson Souza", "obs": ""}, {"id": 38, "departamento": "Recursos_Humanos", "pergunta": "Quando o colaborador tem direito ao salário-família?", "resposta": "O colaborador tem direito ao salário-família quando possuir filhos menores de 14 anos e a renda mensal total, incluindo proventos como horas extras e adicional noturno, não ultrapassar R$ 1.906,04.", "quem": "Marcio Ramos", "obs": ""}, {"id": 39, "departamento": "Recursos_Humanos", "pergunta": "Como solicitar uma rescisão?", "resposta": "As solicitações de rescisão devem ser encaminhadas por e-mail para: rescisoes@orion-csc.com.br.", "quem": "Bruno Lima e Anderson Souza", "obs": ""}, {"id": 40, "departamento": "Recursos_Humanos", "pergunta": "Qual o prazo para pagamento e homologação da rescisão?", "resposta": "O prazo para pagamento das verbas rescisórias é de até 10 dias. A homologação deve ocorrer até 15 dias após o pagamento dessas verbas.", "quem": "Bruno Lima", "obs": ""}, {"id": 41, "departamento": "Recursos_Humanos", "pergunta": "Preciso de um treinamento na minha unidade. Como devo proceder?", "resposta": "Entre em contato com o RH, especificamente com Luciane ou Beatriz, informe a necessidade do treinamento e, após análise, será agendado o treinamento na sua unidade.", "quem": "Luciane Lora, Beatriz Oliveira", "obs": ""}, {"id": 42, "departamento": "Recursos_Humanos", "pergunta": "Quando e como eu posso solicitar um cooperado ou freelancer na minha unidade?", "resposta": "Ver campo observação", "quem": "Marcio E Luciane", "obs": "Primeiramente, é necessário avaliar se há real necessidade de contratação ou se o trabalho pode ser realizado com o quadro atual, mediante remanejamentos internos. Caso haja necessidade, solicite autorização à sua coordenação regional por e-mail, copiando Márcio ou Luciane. Na solicitação, informe a quantidade de colaboradores, cargo, horário, a pessoa que será substituída, bem como o motivo da cobertura. Após o envio da solicitação, o RH, em conjunto com o gerente regional, realizará a aprovação e encaminhará para a cooperativa."}, {"id": 43, "departamento": "Recursos_Humanos", "pergunta": "Posso indicar um parente para trabalhar no grupo D&P?", "resposta": "Pode ser permitido, desde que não ocorra na mesma unidade ou no mesmo departamento administrativo.", "quem": "Luciane, Beatriz", "obs": ""}, {"id": 44, "departamento": "Recursos_Humanos", "pergunta": "Quero substituir um colaborador com baixa performance, como devo proceder?", "resposta": "Ver campo observação", "quem": "Coordenação, Gerente Regional, Beatriz Oliveira", "obs": "Inicialmente, deverá ser fornecido o feedback, realizando uma conversa sobre os pontos a serem melhorados e acompanhando a evolução. Caso não haja melhora significativa, deverá ser solicitada autorização à sua coordenadora regional, que encaminhará o pedido ao gerente regional para aprovação junto à diretoria na reunião semanal. Após a aprovação por e-mail, a vaga deverá ser registrada no GLPI para que o RH possa encaminhar candidatos e realizar os testes na sua unidade."}, {"id": 45, "departamento": "Recursos_Humanos", "pergunta": "Temos um canal de ouvidoria no grupo que podemos divulgar aos nossos colaboradores?", "resposta": "Ver campo observação", "quem": "Canal Ouvidoria", "obs": "Sim, dispomos de um canal de ouvidoria, monitorado pela nossa área de Compliance, que deve ser divulgado tanto aos colaboradores atuais quanto aos novos. É importante ressaltar que se trata de um canal sigiloso, sério e supervisionado pelo nosso departamento jurídico, com procedimentos ágeis para a resolução das denúncias."}, {"id": 46, "departamento": "Recursos_Humanos", "pergunta": "Uso o carro da empresa e tenho o cartão combustível, quais são as regras?", "resposta": "ver regras no campo observação", "quem": "Luciane Lora", "obs": "1-Cartão Combustível – Diretrizes para Uso Correto\nO cartão combustível é uma ferramenta eficaz para a gestão da frota, proporcionando controle sobre os gastos com abastecimento e otimizando processos. \n2- Aplicativo para controle\nPara aproveitar plenamente seus benefícios, é fundamental utilizá-lo corretamente. Para isso, deve-se baixar o aplicativo disponível no link https://play.google.com/store/apps/details?id=fleetcor.spe.com\nUsuário: CPF completo\nSenha: Senha de abastecimento\n03 - Consulta Saldos e Postos Credenciados\nPelo aplicativo, é possível verificar o saldo e localizar os postos credenciados com a bandeira CTF.\n04 - Confirmação da Bandeira no Posto\nAo chegar ao posto, é imprescindível confirmar com o frentista se ele aceita o cartão com a bandeira CTF e não o “Sem Parar”, a fim de evitar confusões e constrangimentos no momento do pagamento.\n05 - Informação correta do KM\nAo informar a quilometragem do veículo, recomenda-se confirmar a exatidão da informação junto ao frentista, uma vez que a maioria dos bloqueios ocorre por quilometragens incorretas. \n06 - Atualização da Quilometragem via WhatsApp\nPara minimizar esses problemas, solicita-se o envio da placa e do quilômetro atual do veículo via WhatsApp para que seja realizado o recadastramento geral."}, {"id": 47, "departamento": "Ver com Tamires", "pergunta": "Como tratar pedido extra de acordo com o novo procedimento para pedidos extras de horti?", "resposta": "de acordo com o novo procedimento para pedidos extras de hortifrúti, o fluxo correto é: 1️⃣ a unidade deve realizar a solicitação de compras no sistema, informando o acréscimo necessário. 2️⃣ a solicitação precisa ser aprovada pela coordenadora responsável. 3️⃣ após a aprovação, o departamento de compras gera a af (autorização de fornecimento). 4️⃣ somente então o pedido é encaminhado ao fornecedor, que acata o pedido mediante a af gerada. ⚠️ importante: o fornecedor não atenderá pedidos extras enviados diretamente pela unidade, sem passar pelo processo de aprovação e geração da af.", "quem": "Elaine Cristina", "obs": ""}, {"id": 48, "departamento": "Ver com Tamires", "pergunta": "Chamados glpi?", "resposta": "os chamados são atendidos por ordem de abertura, favor nao enviar por whatts ou email a solicitação", "quem": "Victor Santa ou Natalia Frutuoso", "obs": ""}, {"id": 49, "departamento": "Ver com Tamires", "pergunta": "Quando meu pedido extra será atendido?", "resposta": "Todos os pedidos extras serão atendidos somente após aprovação da coordenação ou gerência.", "quem": "Comprador da Categoria", "obs": ""}, {"id": 50, "departamento": "Ver com Tamires", "pergunta": "Como solicitar manutenção na minha unidade?", "resposta": "Para ser atendido, é impreensidivel que a unidade envie o máximo de informações possíveis para facilitar a análise e o diagnóstico.", "quem": "Eduardo Camilo", "obs": ""}, {"id": 51, "departamento": "Ver com Tamires", "pergunta": "Como solicitar equipamentos e utensilios?", "resposta": "Para ser atendido, é impreensidivel que a unidade envie o máximo de informações possíveis para facilitar a cotação e aprovação do pedido.", "quem": "Pedro Augusto", "obs": "Consultar Política de Alçada de aprovação em:"}, {"id": 52, "departamento": "Ver com Tamires", "pergunta": "Como devo enviar meus pedidos de lanchonete?", "resposta": "Todos os pedidos de lanchone serão atendidos somente após aprovação no SISTEMA TEKNISA pela coordenação e gerência.", "quem": "Katia Jesus", "obs": ""}, {"id": 53, "departamento": "Ver com Tamires", "pergunta": "Posso alterar meu pedido de Hortifruti realizado via planejamento?", "resposta": "Em último caso, a alteração será permitida somente se for comunicado ao comprador responsavel para ajuste da AF. A unidade NÃO pode contatar o fornecedor.", "quem": "Eder Aguillar", "obs": ""}, {"id": 54, "departamento": "Ver com Tamires", "pergunta": "??????? São diversas dentro dentro da categoria de estocáveis , pedidos extras, solicitação de af, entregas, prazos, cancelamentos.?", "resposta": "dentro do prazo estipulado, resolvemos as questões doa dia a dia.", "quem": "Rafael Mitozzo", "obs": ""}, {"id": 55, "departamento": "TI", "pergunta": "Qual é o processo para solicitar tinta para a impressora administrativa? Para quem e por qual canal devo fazer a solicitação?", "resposta": "Você deve solicitar a tinta para a impressora entrando em contato com o suporte do fornecedor TMG. A solicitção pode ser realizada no canal do whatsapp, no contato do suporte TMG.\nTELEFONE WHATSAPP 011 99622-9199.", "quem": "Ailton ou Francisco", "obs": "Informar o Modelo da Impressora e as cores de tinta necessária."}, {"id": 56, "departamento": "TI", "pergunta": "Quem é o responsável pela criação e atualização de assinaturas de e-mail? Como faço para colocar a assinatura no e-mail ou modificar?", "resposta": "O responsavel pela criação das assinaturas é o setor de Marketing, a solicitação deve ser realizada atraves do GLPI, no Formulário Solicitação de Marketing. Para instalação da assinatura no e-mail, ou modificação será encaminhado um passo a passo com video para auxiliar a inclusão.", "quem": "Depto de Marketing", "obs": ""}, {"id": 57, "departamento": "TI", "pergunta": "Preciso do cadastro ao app do reembolso (Espresso). Onde faço isso?", "resposta": "Seu Gestor deverá solicitar seu acesso através do GLPI - Formulário de Cadastro Espresso.", "quem": "Seu Gestor Imediato", "obs": ""}, {"id": 58, "departamento": "TI", "pergunta": "Como devo proceder para solicitar uma nova maquininha de cartão, pedir a troca de uma existente ou solicitar bobinas?", "resposta": "A solicitação deve ser realizada por e-mail claudia.benicio@orion-csc.com.br. \nApós a solicitação, o equipamento será enviado para o TI para as devidas parametrizações sistêmicas.", "quem": "Claudia Benicio", "obs": ""}, {"id": 59, "departamento": "TI", "pergunta": "Qual é o procedimento para solicitar bobinas para as impressoras fiscais e para os totens de autoatendimento?", "resposta": "O procedimento correto é através da solicitação de compra de material de escritorio via Teknisa que será direcionado para o comprador da categoria. \n\nVer códigos no campo observação:", "quem": "Claudia Benicio", "obs": "Informações da bobina de impressora fiscal : 7.01.001.040.00 BOBINA TERMICA MED 80MMX40MM. \nInformações da bobina para totem (Sanutrin): 7.01.001.020.00 BOBINA TERMICA RELOGIO MED 57MMX30MM"}, {"id": 60, "departamento": "Fiscal", "pergunta": "Preciso excluir uma nota que já esta desaprovada, porém, o sistema pede uma senha. Que senha é essa?", "resposta": "Essa senha é obrigatória, pois o sistema bloqueia qualquer exclusão de lançamento com data anterior à data proc.\nNesses casos, é necessário contatar o Departamento Fiscal para que seja gerada a senha de exclusão ou alteração.", "quem": "Diogo Lisboa", "obs": ""}, {"id": 61, "departamento": "Fiscal", "pergunta": "Não consigo excluir a nota, o sistema da a mensagem que geraria valor negativo de estoque. O que devo fazer?", "resposta": "Este erro ocorre porque já realizou a baixa de pelo menos um item da nota fiscal. Para conseguir realizar a exclusão deve-se entrar em contato com a planejadora da unidade para voltar o sistema no dia da baixa e estornar a mesma.", "quem": "Diogo Lisboa", "obs": ""}, {"id": 62, "departamento": "Fiscal", "pergunta": "Ao lançar a Nota Fiscal, o sistema exibe a mensagem: “Chave de acesso não pertence à filial informada”. O que devo fazer?", "resposta": "Registre um chamado no GLPI utilizando o Formulário “Suporte Lançamento Notas Fiscais Unidades”, preenchendo todas as informações solicitadas e selecionando a categoria “Chave de acesso não cadastrada ou não pertence à filial”.", "quem": "Sandra Ferreira", "obs": ""}, {"id": 63, "departamento": "Fiscal", "pergunta": "Recebi uma notificação fiscal. O que fazer?", "resposta": "Escanear os documentos recebidos e enviar para o e-mail diogo.lisboa@orion-csc.com.br", "quem": "Diogo Lisboa", "obs": ""}, {"id": 64, "departamento": "Fiscal", "pergunta": "Como solicito uma devolução de compra?", "resposta": "Seguir as orientações do Fluxo descrito na POLÍTICA PARA SOLICITAÇÃO DE NOTA FISCAL DE DEVOLUÇÃO e acompanhar as orientações no chamado;", "quem": "Diogo Lisboa", "obs": "A Política encontra-se em : SharePoint>Politicas e Manuais Operações > Políticas > Fiscal > Nota Fiscal de Devolução"}, {"id": 65, "departamento": "Fiscal", "pergunta": "Como solicito uma devolução de transferência?", "resposta": "Solicitar ao responsável do CD pela emissão da nota fiscal de transferência", "quem": "Gestor do CD de Origem", "obs": ""}, {"id": 66, "departamento": "Ver com Tamires", "pergunta": "Como solicito cadastro de fornecedor?", "resposta": "Direcionar ao comprador responsável que irá encaminhar uma planilha de solicitação para preenchimento e abertura do chamado no GLPI", "quem": "Diogo Lisboa", "obs": ""}, {"id": 67, "departamento": "Fiscal", "pergunta": "Recebi uma nota fiscal de um fornecedor que não corresponde ao meu pedido. O que devo fazer?", "resposta": "Registrar a recusa por escrito no verso da nota fiscal e encaminhar ao suporte OPS para efetuar a recusa eletrônica.", "quem": "Sandra Ferreira", "obs": ""}, {"id": 68, "departamento": "Fiscal", "pergunta": "Recebi uma mercadoria do fornecedor e irei devolver a nota fiscal completa. Qual o procedimento a seguir?", "resposta": "Registrar a recusa por escrito no verso da nota fiscal e encaminhar ao suporte OPS para efetuar a recusa eletrônica.", "quem": "Diogo Lisboa", "obs": ""}, {"id": 69, "departamento": "Fiscal", "pergunta": "Recebi uma nota fiscal faturada com o CNPJ incorreto. O que devo fazer?", "resposta": "Recusar a nota fiscal e informar o comprador imediatamente para que entre em contato com o fornecedor e solicite a nota correta.", "quem": "Diogo Lisboa", "obs": ""}, {"id": 70, "departamento": "Fiscal", "pergunta": "Lancei uma nota fiscal na operação de Ticket e já virou o mês.Como proceder?", "resposta": "Enviar um e-mail para diogo.lisboa@orion-csc.com.br e Larissa.gusmão@orion-csc.com.br comunicando o ocorrido. Solicitar a alteração do número do documento para que a nota fiscal seja lançada corretamente.", "quem": "Diogo Lisboa", "obs": ""}, {"id": 71, "departamento": "Marketing", "pergunta": "Qual é o procedimento para solicitar a decoração de quebra de rotina?", "resposta": "As solicitações devem ser feitas via GLPI pelo coordenador até o dia 30/11 de cada ano. Para novas unidades, o coordenador deve realizar a solicitação assim que a unidade for inaugurada, considerando apenas o período restante do ano vigente.", "quem": "Camilly Silva", "obs": ""}, {"id": 72, "departamento": "Marketing", "pergunta": "Quais são os temas sazonais disponíveis?", "resposta": "Temos quatro temáticos sazonais: Carnaval, Festa Junina, Primavera e Natal, que são enviadas para todas as unidades.", "quem": "Camilly Silva", "obs": ""}, {"id": 73, "departamento": "Financeiro", "pergunta": "Como verificar a programação de pagamento de uma NF postada no GLPI?", "resposta": "Primeiro consulte o status do chamado. Se estiver finalizado e marcado como “lançado” mas o fornecedor não recebeu, envie e-mail para equipe.contasapagar@llinea.com.br informando o ID do chamado e o fornecedor. Se estiver pendente, verifique a pendência (NF não anexada, informações inconsistentes, falta de rateio ou fornecedor não cadastrado), corrija e acompanhe até o lançamento.", "quem": "Se o chamado estiver finalizado \"Equipe do Financeiro\" e Se o chamado estiver pendente \"Equipe Sup OPS\"", "obs": ""}, {"id": 74, "departamento": "Juridico", "pergunta": "Posso descontar do banco de horas falta injustificada?", "resposta": "Não. A falta injustificada não entra nesse regime e deve ser descontada diretamente no holerite do funcionário.", "quem": "Dr. Lucas Serafim", "obs": ""}, {"id": 75, "departamento": "Juridico", "pergunta": "Posso aplicar advertência verbal sem registrar por escrito?", "resposta": "Sim, mas o ideal é documentar todas as advertências para fins de histórico e eventual progressão disciplinar.", "quem": "Dr. Lucas Serafim", "obs": ""}, {"id": 76, "departamento": "Juridico", "pergunta": "O funcionário pode se recusar a assinar advertência?", "resposta": "Sim, mas a recusa deve ser registrada. Recomenda-se colher assinatura de duas testemunhas para validar o documento.", "quem": "Dr. Lucas Serafim", "obs": ""}, {"id": 77, "departamento": "Juridico", "pergunta": "Gestante pode ser demitida durante o contrato de experiência?", "resposta": "Não. A estabilidade gestante se aplica desde a confirmação da gravidez, independentemente do tipo de contrato.", "quem": "Dr. Lucas Serafim", "obs": ""}, {"id": 78, "departamento": "Juridico", "pergunta": "Gestante pode pedir demissão?", "resposta": "Sim. Contudo, para que o pedido de demissão da gestante seja válido, é necessário que ele seja homologado pelo sindicato da categoria ou pelo Ministério do Trabalho.", "quem": "Dr. Lucas Serafim", "obs": ""}, {"id": 79, "departamento": "Juridico", "pergunta": "Quando se configura o abandono de emprego?", "resposta": "30 dias de ausência injustificada ao trabalho, somado à intenção do empregado de não retornar.", "quem": "Dr. Lucas Serafim", "obs": ""}, {"id": 80, "departamento": "Juridico", "pergunta": "Se eu pegar a pessoa furtando, o que devo fazer?", "resposta": "Comunicar imediatamente ao setor de RH.", "quem": "Dr. Lucas Serafim", "obs": ""}, {"id": 81, "departamento": "Juridico", "pergunta": "Posso fazer uso de banco de horas?", "resposta": "Sim, mas apenas se houver previsão em acordo ou convenção coletiva de trabalho. A compensação de jornada sem esse respaldo pode ser considerada inválida.", "quem": "Dr. Lucas Serafim", "obs": ""}, {"id": 82, "departamento": "Juridico", "pergunta": "Posso entregar EPI com o CA vencido?", "resposta": "Não. O Equipamento de Proteção Individual (EPI) deve ser entregue sempre com o Certificado de Aprovação (CA) dentro do prazo de validade.", "quem": "Dr. Lucas Serafim", "obs": ""}, {"id": 83, "departamento": "Juridico", "pergunta": "Posso realizar revista íntima ou pessoal?", "resposta": "Não. A revista íntima é proibida por lei, inclusive sujeita à responsabilização civil e trabalhista da empresa.", "quem": "Dr. Lucas Serafim", "obs": ""}, {"id": 84, "departamento": "Juridico", "pergunta": "Posso assinalar a entrada e saída do funcionário no controle de ponto?", "resposta": "Não. A entrada e a saída devem ser registradas com a real variação de horários, mesmo que pequena.", "quem": "Dr. Lucas Serafim", "obs": ""}, {"id": 85, "departamento": "Juridico", "pergunta": "Posso integrar o colaborador sem estar com o contrato de trabalho assinado?", "resposta": "Não. No momento da integração precisa que o documento já esteja assinado e arquivado junto ao RH.", "quem": "Dr. Lucas Serafim", "obs": ""}, {"id": 86, "departamento": "Juridico", "pergunta": "Posso contratar fornecedor sem nenhuma documento?", "resposta": "Não, é necessário a homologação e assinatura de contrato, independente do tipo de fornecimento.", "quem": "Dr. Lucas Serafim", "obs": ""}, {"id": 87, "departamento": "Ver com Anna", "pergunta": "Tenho mercadorias no estoque sem giro. O que devo fazer?", "resposta": "Ver Política Movimentação de Estoques entre Empresas do Grupo (Intercompany)", "quem": "Responsável pelo CD", "obs": "A Política encontra-se em : SharePoint>Politicas e Manuais Operações > Políticas > CD > Intercompany"}, {"id": 88, "departamento": "Financeiro", "pergunta": "Como solicitar um adiantamento para fornecedor?", "resposta": "Verifique se você possui acesso ao formulário de adiantamento de fornecedores no GLPI. A solicitação deve ser feita diretamente pelo formulário, conforme as diretrizes da política vigente.", "quem": "Amanda Ribeiro", "obs": "A Política encontra-se em : SharePoint>Politicas e Manuais Operações > Políticas > Financeiro > Adiantamento a Fornecedores"}, {"id": 89, "departamento": "Corporativo", "pergunta": "Solicitei um adiantamento pelo Espresso, mas ainda não recebi. O que fazer?", "resposta": "Após a última aprovação (gerente, diretoria e financeiro), o adiantamento será pago em até 7 dias úteis; se já passou esse prazo e o valor não foi creditado, verifique o status no aplicativo. Se ainda não foi resolvido, entrar em contato com o responsável abaixo.", "quem": "Gisele Ribeiro", "obs": ""}, {"id": 90, "departamento": "Corporativo", "pergunta": "Como funciona as etapas da aprovação do Espresso até a data de pagamento?", "resposta": "Ver campo observação", "quem": "Gisele Ribeiro", "obs": "O envio das despesas de até 60 dias devem ser submetidos até o 2º dia util do mês. A primeira aprovação (gerente regional) e segunda aprovação (diretoria) ocorrem até o 5º dia útil e a ultima aprovação é feita pelo financeiro até o 8º dia útil. Os lançamentos no sistema ocorrem entre o 9º e 10º dia útil. O pagamento do reembolso serão efetuados todo dia 17, caso essa data coincida com um sábado, domingo ou feriado, o pagamento será realizado no proximo dia útil. Os solicitantes conseguem acompanhar todo o status de aprovação no proprio aplicativo. Caso não receba o valor no dia do pagamento, verificar antes no seu aplicado se todas as aprovações foram concluídas e aprovadas. Caso esteja sem aprovação de um algum aprovador, veriifcar em qual etapa ficou parado e falar diretamente com o aprovador responsável daquela etapa. Caso estejam todas as etapas aprovadas e ainda assim nao tenha recebido o pagamento, entrar em contato com financeiro."}, {"id": 91, "departamento": "Corporativo", "pergunta": "Como solicitar acesso do Aplicativo Espresso?", "resposta": "Ver campo observação", "quem": "Laurye Nunes", "obs": "Para obter acesso ao Espresso, enviar solicitação através do Formulário de Cadastro Espresso disponível no GLPI: https://www.grupollinea.com.br/portalhelpdesk/plugins/formcreator/front/formdisplay.php?id=28"}, {"id": 92, "departamento": "Corporativo", "pergunta": "Meu reembolso ainda não foi creditado. Poderiam verificar o que ocorreu?", "resposta": "Ver campo observação", "quem": "Laurye Nunes", "obs": "São várias possibilidades. A primeira é: você mandou o relatório? Muitas vezes você subiu as despesas, mas não enviou o relatório. Depois de ter enviado o relatório, ele vai para o fluxo de aprovação, que por regra é: Coordenador, Gerente Regional, Diretor, CEO e Financeiro. Você consegue checar na aba de relatórios em que ponto da aprovação ele está pendente. Antes de perguntar ao financeiro, você pode checar com os aprovadores. Ainda você pode checar qual a conta bancária está cadastrada no seu Espresso. Se não for uma dessas opções, aí sim devemos entrar em contato com os responsáveis do Espresso e do Financeiro para verificar o que aconteceu."}, {"id": 93, "departamento": "Financeiro", "pergunta": "Meu reembolso ainda não foi creditado. Poderiam verificar o que ocorreu?", "resposta": "Ver campo observação", "quem": "Laurye Nunes", "obs": "São várias possibilidades. A primeira é: você mandou o relatório? Muitas vezes você subiu as despesas, mas não enviou o relatório. Depois de ter enviado o relatório, ele vai para o fluxo de aprovação, que por regra é: Coordenador, Gerente Regional, Diretor, CEO e Financeiro. Você consegue checar na aba de relatórios em que ponto da aprovação ele está pendente. Antes de perguntar ao financeiro, você pode checar com os aprovadores. Ainda você pode checar qual a conta bancária está cadastrada no seu Espresso. Se não for uma dessas opções, aí sim devemos entrar em contato com os responsáveis do Espresso e do Financeiro para verificar o que aconteceu."}, {"id": 94, "departamento": "Corporativo", "pergunta": "Meu relatório de reembolso voltou. O que aconteceu?", "resposta": "Ver campo observação", "quem": "Laurye Nunes", "obs": "Ele voltou pois alguma das despesas lançadas não estava de acordo com a Política. Para que você possa receber a despesas, voltamos o relatório para que você suba os comprovantes de acordo com a orientação recebida. Depois de consertar o seu relatório, não esqueça de submetê-lo novamente para que ele entre outra vez no fluxo de aprovação no mesmo ciclo de pagamentos."}, {"id": 95, "departamento": "Corporativo", "pergunta": "Meu relatório de reembolso voltou dizendo que devo unificar os relatórios. O que isso significa?", "resposta": "Ver campo observação", "quem": "Laurye Nunes", "obs": "Significa que você submeteu mais de um relatório no mês e isso contradiz a política. O correto é lançar todas as despesas do mês e submeter uma única vez entre o 1º e 2º dias util do mês subsequente a despesa."}, {"id": 96, "departamento": "Corporativo", "pergunta": "Meu relatório não voltou mas a despesa foi negada. Posso reapresentá-la?", "resposta": "Ver campo observação", "quem": "Laurye Nunes", "obs": "A despesa foi negada pois ela não está de acordo com a Política. Por exemplo: você tem carro da empresa e vale combustível e você apresentou uma despesa de abastecimento. A política diz que você só tem direito a esse reembolso com a aprovação do RH, então anexe junto ao comprovante de combustível essa autorização."}, {"id": 97, "departamento": "Corporativo", "pergunta": "Paguei um almoço para o meu colega de trabalho em um curso ou viagem que fizemos juntos e não estou conseguindo lançar o valor correto.", "resposta": "Ver campo observação", "quem": "Laurye Nunes", "obs": "Você pode lançar essa despesa em Eventos e Campanhas e especificar quem participou da refeição considerando ainda o limite de refeição estabelecido na política que hoje é de R$32,47 por pessoa por refeição. E seu colega não deve apresentar nenhum comprovante referente à essa refeição."}, {"id": 98, "departamento": "Corporativo", "pergunta": "Como eu faço para solicitar uma viagem?", "resposta": "Você deve solicitar suas viagens no GLPI através do Formulário de Solicitação de Viagens: Form Creator - 44 - GLPI", "quem": "Laurye Nunes", "obs": ""}, {"id": 99, "departamento": "Corporativo", "pergunta": "Eu posso fazer uma solicitação só para Hospedagem e Transporte? Como é feita a aprovação?", "resposta": "Ver campo observação", "quem": "Laurye Nunes", "obs": "Sim, você pode preencher o formulário e especificar tudo o que você vai precisar na viagem: hospedagem, passagem aérea, passagem rodoviária e locação de carro. Depois que você preencher o que precisa, vai para a aprovação dos gestores conforme a política de alçada. Suas reservas são confirmadas apenas depois da aprovação. Para aprovar, o gestor entra no chamado do GLPI e clica na opção de Aprovação dentro do próprio chamado."}, {"id": 100, "departamento": "Corporativo", "pergunta": "Como vou receber meu voucher da viagem?", "resposta": "O chamado reunirá todos os documentos relacionados à solicitação. Solicitamos que acompanhe e realize o download dos vouchers de hospedagem e transporte.", "quem": "Laurye Nunes", "obs": ""}, {"id": 101, "departamento": "Corporativo", "pergunta": "Quem são os responsáveis por aprovações de compras e contratações de serviços na empresa?", "resposta": "Ver Política Alçada de Aprovação", "quem": "De acordo com o item solicitado", "obs": "A Política encontra-se em : SharePoint>Politicas e Manuais Operações > Políticas > Corporativo > Alçadas de Aprovações"}, {"id": 102, "departamento": "Corporativo", "pergunta": "Onde localizo a Política de Reembolso?", "resposta": "A Política e o Manual de Consulta de Reembolso encontra-se no SharePoint - veja caminho no campo observação", "quem": "Laurye Nunes", "obs": "A Política encontra-se em : SharePoint>Politicas e Manuais Operações > Políticas > Corporativo > Reembolso"}, {"id": 103, "departamento": "Financeiro", "pergunta": "Quem são os responsáveis por aprovações de compras e contratações de serviços na empresa?", "resposta": "Ver Política Alçada de Aprovação", "quem": "De acordo com o item solicitado", "obs": "A Política encontra-se em : SharePoint>Politicas e Manuais Operações > Políticas > Corporativo > Alçadas de Aprovações"}, {"id": 104, "departamento": "CD", "pergunta": "Quais são as regras para ser abastecido via CD?", "resposta": "As regras encontram-se em POLÍTICA DE OPERAÇÃO DO CENTRO DE DISTRIBUIÇÃO (CD)", "quem": "Vitor Albuquerque", "obs": "A Política encontra-se em : SharePoint>Politicas e Manuais Operações > Políticas > CD"}, {"id": 105, "departamento": "Financeiro", "pergunta": "Com a antecipação do fluxo de pagamentos pelo financeiro, quando devo lançar minhas notas fiscais?", "resposta": "A mudança da rotina dos pagamentos não altera o prazo de lançamento das notas que deverão seguir os critérios de lançamento em até 48hrs da emissão da Nota.", "quem": "Amanda Ribeiro", "obs": ""}, {"id": 106, "departamento": "Financeiro", "pergunta": "Meu fornecedor está cobrando o pagamento de uma determinada NF. Como verificar a programação de pagamento?", "resposta": "Verifique se a NF foi lançada no GLPI ou no DFE e, se estiver lançada mas sem pagamento, envie e-mail para equipe.contasapagar@llinea.com.br. No email, mencionar o CR, A NF, o Fornecedor e o Vencimento para facilitar a busca.", "quem": "Equipe Contas a Pagar", "obs": ""}, {"id": 107, "departamento": "Financeiro", "pergunta": "Solicitei um adiantamento pelo Espresso, mas ainda não recebi. O que fazer?", "resposta": "Após a última aprovação (gerente, diretoria e financeiro), o adiantamento será pago em até 7 dias úteis; se já passou esse prazo e o valor não foi creditado, verifique o status no aplicativo. Se ainda não foi resolvido, entrar em contato com o responsável abaixo.", "quem": "Gisele Ribeiro", "obs": ""}, {"id": 108, "departamento": "VAREJO", "pergunta": "Preciso atualizar preço dos produtos no PDV. Como proceder?", "resposta": "Para atualização de preço, enviar um email ao responsável do departamento de Varejo solicitando o ajuste. O mesmo fará um estudo de precificação em cima do valor sugerido. Após este processo, o responsável abrirá um chamado no GLPI para que o TI possa seguir com o ajuste através do formulário: Atualização/ Cadastro de novos produtos - Alteração de preço", "quem": "Josyanne Fernanda", "obs": ""}, {"id": 109, "departamento": "VAREJO", "pergunta": "PDV não está funcionando, o que fazer?", "resposta": "Identique o problema exemplos ( emissão de cupom, finalização de vendas, sinal de internet, etc) e acione o Suporte TI através do whatsapp 11 91342-1125.", "quem": "Josyanne Fernanda", "obs": ""}, {"id": 110, "departamento": "VAREJO", "pergunta": "Preciso incluir novos produtos. E agora?", "resposta": "O Gerente da unidade deverá enviar um email com a sugestão dos produtos a serem comercializados e aguardar o retorno do Varejo.", "quem": "Josyanne Fernanda", "obs": "Após a solicitação da Unidade - O responsável pelo Varejo seguirá com: \n1 - Precificação\n2 - Cadastro via formulário do GLPI > Atualização/ Cadastro de novos produtos - Novos Produtos"}, {"id": 111, "departamento": "VAREJO", "pergunta": "Cliente aprovou reajuste, como seguir?", "resposta": "Após a aprovação do reajuste, a equipe de Varejo realizará a adequação dos valores conforme o percentual aprovado pelo cliente. A sugestão de preços será encaminhada à Coordenadora para validação e, após sua aprovação, será efetuado o ajuste de preços de todos os produtos que compõem o mix, por meio da abertura de chamado no GLPI, utilizando o formulário: Atualização/Cadastro de Novos Produtos – Alteração de Preço.", "quem": "Josyanne Fernanda", "obs": "Após a conclusão dos ajustes, a unidade será comunicada para realizar a atualização do sistema, garantindo a aplicação dos novos preços."}, {"id": 112, "departamento": "VAREJO", "pergunta": "Preciso das plaquinhas de indenficação de preço. Onde consigo?", "resposta": "A solicitação deve ser feita por e-mail ao responsável de Varejo, que encaminhará o arquivo em formato editável.", "quem": "Josyanne Fernanda", "obs": ""}, {"id": 113, "departamento": "VAREJO", "pergunta": "Preciso do suporte de preço para indentifica os produtos expostos, para quem solicitar?", "resposta": "Solicitar o material através do TEKNISA - Módulo Solicitação de Pedido Extra - com os seguintes códigos:\n7.01.001.635.00 - DISPLAY PORTA FOLHA ACRÍLICO A6 \n7.01.001.983.00 - SUPORTE DE MADEIRINHAS PARA PLACAS DE BUFFET", "quem": "Josyanne Fernanda", "obs": ""}, {"id": 114, "departamento": "MARKETING", "pergunta": "Quem é o responsável pela criação e atualização de assinaturas de e-mail? Como faço para colocar a assinatura no e-mail ou modificar?", "resposta": "O responsavel pela criação das assinaturas é o setor de Marketing, a solicitação deve ser realizada atraves do GLPI, no Formulário Solicitação de Marketing. Para instalação da assinatura no e-mail, ou modificação será encaminhado um passo a passo com video para auxiliar a inclusão.", "quem": "Depto de Marketing", "obs": ""}, {"id": 115, "departamento": "RELACIONAMENTO", "pergunta": "Preciso do relatório de satisfação da Solvis? Como devo proceder?", "resposta": "Provavelmente seu email não esteja cadastrado ou esta com bloqueio de recebimento. Registre sua solicitação por email para que a equipe de Relacionamento possa analisar e seguir com a tratativa.", "quem": "Talita/Maria", "obs": ""}, {"id": 116, "departamento": "RELACIONAMENTO", "pergunta": "Meu Totem quebrou. O que fazer?", "resposta": "Formalize por email a solicitação de manutenção e anexe foto do equipamento danificado para que a equipe de Relacionamento encaminhe ao parceiro Solvis.", "quem": "Talita/Maria", "obs": "Prazo de atendimento de 15 a 30 dias corridos."}, {"id": 117, "departamento": "RELACIONAMENTO", "pergunta": "Preciso de folhetos de pesquisa. A quem devo recorrer?", "resposta": "Formalize sua solicitação por email com pelo menos 20 dias de antecedência para que a equipe de Relacionamento possa providenciar e enviar por malote.", "quem": "Talita/Maria", "obs": "Prazo de 20 dias."}, {"id": 118, "departamento": "RELACIONAMENTO", "pergunta": "Preciso tabular a pesquisa de satisfação. Como fazer?", "resposta": "Formalize por email que a equipe de Relacionamento enviará a Planilha e o Passo a Passo.", "quem": "Talita/Maria", "obs": ""}, {"id": 119, "departamento": "RELACIONAMENTO", "pergunta": "Preciso de um Totem. Com quem solicito?", "resposta": "Formalize a solicitação por email juntamente com a aprovação da coodernação. O Prazo de entrega varia de 20 a 30 dias e a entrega será direto na Unidade.", "quem": "Talita/Maria", "obs": ""}, {"id": 120, "departamento": "RELACIONAMENTO", "pergunta": "Preciso fazer uma pesquisa por Qr code. É possivel?", "resposta": "Sim, para isso, solicite por e-mail a aplicação da pesquisa nessa modalidade. O prazo de elaboração varia de 10 a 15 dias.", "quem": "Talita/Maria", "obs": ""}, {"id": 121, "departamento": "Fiscal", "pergunta": "Como lançar uma nota fiscal de brinde/doação/bonificação?", "resposta": "A nota deverá ser lançada na operação 06 - NF BRINDES/DOACOES/BONIFICACAO. O lançamento deve ser realizado pela própria unidade, sem a necessidade da criação de AF.", "quem": "Diogo Lisboa", "obs": ""}, {"id": 122, "departamento": "Fiscal", "pergunta": "Por quanto tempo devo guardar as Notas Fiscais (XML ou Serviço) na unidade?", "resposta": "As notas fiscais deverão ser arquivadas na unidade por pelo menos 3 meses.", "quem": "Diogo Lisboa", "obs": ""}, {"id": 123, "departamento": "Suprimentos", "pergunta": "Qual é o procedimento para lançamento de Notas Fiscais da SPAL e AMBEV?", "resposta": "Ver campo observação", "quem": "Katia Jesus", "obs": "1. GU - Realizar o pedido diretamente no portal do fornecedor;\n2. GU - Tirar um print da tela do pedido finalizado do fornecedor;\n3. GU - Gerar a solicitação de compra no sistema Teknisa, com todas as informações idênticas às do pedido feito no portal (espelho);\n4. GU - Enviar por e-mail para o comprador da categoria o print do pedido e o número da solicitação de compra gerada no Teknisa aprovada pela Coordenação.\n5. COMPRADOR emite a AF de acordo com o pedido efetuado no site do fornecedor e encaminha para a unidade realizar o lançamento da nota fiscal do ato do recebimento da mercadoria.\n\nRessalva importante:\n1 -  A solicitação registrada no Teknisa deve refletir exatamente o pedido realizado no portal, garantindo o alinhamento entre as plataformas e evitando inconsistências no processo.\n2 - Não aguarde o recebimento da Nota Fiscal para solicitar a Autorização de Fornecimento (AF). Antecipe essa solicitação para garantir que o lançamento da sua nota seja realizado dentro do prazo correto."}, {"id": 124, "departamento": "CD", "pergunta": "Posso fazer retirada direta no CD?", "resposta": "É proibida a retirada de produtos diretamente no CD, salvo exceções previamente autorizadas pela Diretoria de Compras.", "quem": "Vitor Albuquerque", "obs": "Toda retirada, quando autorizada, deverá ser formalizada por e-mail, com cópia obrigatória para:\n• Coordenadora Operacional\n• Gerência Operacional\n• Gerência de Suprimentos\nA mercadoria somente poderá sair do CD com emissão da Nota Fiscal e assinatura do canhoto de retirada.\nO descumprimento desta norma poderá acarretar advertências ou outras medidas disciplinares.\n\nA Política encontra-se em : SharePoint>Politicas e Manuais Operações > Políticas > CD"}, {"id": 125, "departamento": "CD", "pergunta": "Como deve ser realizada a conferência e qual é a responsabilidade da unidade no momento do recebimento das mercadorias?", "resposta": "A unidade deve exigir a Nota Fiscal, conferir imediatamente quantidade, integridade e validade das mercadorias, assinar o canhoto de recebimento e registrar IMEDIATAMENTE divergências na NF e por e-mail ao CD com evidências.", "quem": "Vitor Albuquerque", "obs": "A Política encontra-se em : SharePoint>Politicas e Manuais Operações > Políticas > CD"}, {"id": 126, "departamento": "CD", "pergunta": "Quem é responsável pelo recebimento das mercadorias e quais regras devem ser observadas quanto aos horários de entrega?", "resposta": "O CD deve cumprir o horário de funcionamento das unidades, realizar a entrega apenas na presença do estoquista ou gerente e aguardar no máximo 30 minutos para início do recebimento.", "quem": "Vitor Albuquerque", "obs": "A Política encontra-se em : SharePoint>Politicas e Manuais Operações > Políticas > CD"}, {"id": 127, "departamento": "CD", "pergunta": "Qual é a responsabilidade do CD em relação à validade dos produtos entregues às unidades?", "resposta": "O CD deve informar previamente as unidades sobre entregas de produtos estocáveis com validade menor que 30 dias e perecíveis com validade inferior a 10 dias.", "quem": "Vitor Albuquerque", "obs": "A Política encontra-se em : SharePoint>Politicas e Manuais Operações > Políticas > CD"}, {"id": 128, "departamento": "CD", "pergunta": "Como deve proceder o CD em casos de ruptura de estoque e quais são as orientações para reposição das mercadorias?", "resposta": "Em caso de ruptura, o CD deve contatar a unidade para confirmar se ela prefere aguardar a próxima rota ou receber via ponto a ponto. Se optar pelo ponto a ponto, a reposição será coordenada entre o gestor logístico e o comprador; a unidade não deve abrir novo pedido e o CD deve suspender entregas avulsas não autorizadas.", "quem": "Vitor Albuquerque", "obs": "A Política encontra-se em : SharePoint>Politicas e Manuais Operações > Políticas > CD"}, {"id": 129, "departamento": "CD", "pergunta": "Quais são os procedimentos que a unidade deve seguir para realizar a devolução de mercadorias fornecidas pelo CD?", "resposta": "A devolução deve ser previamente autorizada pelo CD, com justificativa formal e documentação comprobatória, solicitada em até 48 horas após o recebimento. O Departamento de P&D deve ser copiado, e a retirada será feita pelo CD na próxima rota disponível. A Nota Fiscal de devolução será emitida pelo CD, garantindo a baixa correta no estoque. Devoluções não autorizadas ou fora do prazo serão recusadas, ficando a unidade responsável por custos ou perdas.", "quem": "Vitor Albuquerque", "obs": "A Política encontra-se em : SharePoint>Politicas e Manuais Operações > Políticas > CD"}, {"id": 130, "departamento": "CD", "pergunta": "Quais são as regras para cancelamentos e pedidos extras de mercadorias fornecidas pelo CD?", "resposta": "Cancelamentos só são aceitos a partir da 3ª semana do mês, sendo bloqueados nas duas primeiras semanas. Pedidos extras das duas primeiras semanas devem ser enviados via PAP, com liberação pela Gerência de Operações.", "quem": "Vitor Albuquerque", "obs": "A Política encontra-se em : SharePoint>Politicas e Manuais Operações > Políticas > CD"}, {"id": 131, "departamento": "CD", "pergunta": "Quais produtos têm cancelamento proibido no CD e por quais motivos?", "resposta": "No CD, nenhum cancelamento é permitido para os seguintes produtos, devido à validade reduzida ou exclusividade de determinadas unidades: Ver Campo Observação", "quem": "Vitor Albuquerque", "obs": "Perecíveis: frios fatiados, queijo branco, ricota, parmesão ralado, requeijão.\n\nTemperos e especiarias: cominho, açafrão, quinoa, curry, orégano, pápricas, pimenta, chia, linhaça, gergelim, chimichurri, ervas finas.\n\nItens em sachê: geleias, mel, vinagre, azeite, molhos, bolachas, manteigas, margarinas, requeijão, ketchup, mostarda, maionese.\n\nProdutos com marcas específicas: Mostarda, Ketchup e Maionese das marcas Hemmer, Heinz e Hellmann’s.\n\nOutros produtos especiais: óleo de gergelim, arroz japonês, arroz negro, arroz multigrãos, mostarda escura, barras de chocolate, leite condensado.\n\nA Política encontra-se em : SharePoint>Politicas e Manuais Operações > Políticas > CD"}, {"id": 132, "departamento": "Planejamento", "pergunta": "Recebi a Notificação do Sistema de que HOJE É O ULTIMO DIA PARA APROVAÇÃO DO CARDAPIO, O QUE DEVO FAZER?", "resposta": "Ver campo observação", "quem": "Ver Planejador por Coordenação", "obs": "Todo mês, os cardápios do próximo ciclo são liberados no sistema com datas definidas para que as unidades possam revisar e realizar os ajustes necessários.\n⚠️ A mensagem exibida no sistema informa quantos dias restam para a finalização da conferência dos cardápio e começa a ser exibida no D9 do prazo final.\nÉ fundamental que a unidade realize a conferência e a aprovação dentro do prazo estipulado, pois após o vencimento do prazo, o sistema será automaticamente bloqueado para todas as atividades, sem exceção.\nCaso o bloqueio ocorra por algum motivo fora do controle da unidade, entre em contato com a Planejadora responsável."}, {"id": 133, "departamento": "Suprimentos", "pergunta": "É permitido que as unidades realizem pedidos diretamente aos fornecedores?", "resposta": "Não, é expressamente proibido. Todas as solicitações de compra devem ser feitas exclusivamente pelo setor de Suprimentos. - Ver campo observação", "quem": "Comprador da Categoria", "obs": "Exceções serão tratadas a parte dependendo da Região e da Categoria. A Política encontra-se em : SharePoint>Politicas e Manuais Operações > Políticas > Suprimentos"}, {"id": 134, "departamento": "Suprimentos", "pergunta": "O que acontece com pedidos feitos fora do fluxo oficial, ou seja, sem o intermédio do comprador?", "resposta": "Pedidos informais ou realizados fora dos canais oficiais serão automaticamente recusados pelo setor financeiro.", "quem": "Comprador da Categoria", "obs": "Exceções serão tratadas a parte dependendo da Região e da Categoria. A Política encontra-se em : SharePoint>Politicas e Manuais Operações > Políticas > Suprimentos"}, {"id": 135, "departamento": "Fiscal", "pergunta": "Como lançar uma nota fiscal de comodato?", "resposta": "A nota deverá ser registrada no GLPI para que a equipe de Suporte Operacional (SUP. OPS) realize o lançamento na operação 28 – NF Comodato / Equip. de Locação", "quem": "Diogo Lisboa", "obs": "Não há necessidade de AF."}, {"id": 136, "departamento": "Juridico", "pergunta": "Quem pode abrir solicitações ao Departamento Jurídico?", "resposta": "Somente os colaboradores e gestores previamente autorizados, conforme a lista de representantes por área e empresa definida na política. O acesso é restrito por questões de segurança e controle.", "quem": "Dr. Lucas Serafim", "obs": "A Política encontra-se em : SharePoint>Politicas e Manuais Operações > Políticas > Corporativo > Juridico ou SharePoint>Politicas e Manuais Administrativos > Políticas > Corporativo > Juridico"}, {"id": 137, "departamento": "Juridico", "pergunta": "Em quais casos posso enviar a solicitação por e-mail em vez do GLPI?", "resposta": "O envio por e-mail só deve ocorrer em caráter excepcional, quando o acesso ao GLPI estiver indisponível.Nesses casos, é obrigatório seguir o modelo de título padrão descrito na política: (Documento / Atividade Solicitada / Empresa do Grupo x Outra Parte / Data).", "quem": "Dr. Lucas Serafim", "obs": "A Política encontra-se em : SharePoint>Politicas e Manuais Operações > Políticas > Corporativo > Juridico ou SharePoint>Politicas e Manuais Administrativos > Políticas > Corporativo > Juridico"}, {"id": 138, "departamento": "Juridico", "pergunta": "Como são definidos os prazos de atendimento (SLA) das solicitações jurídicas?", "resposta": "Os prazos variam conforme o tipo e complexidade da solicitação — por exemplo, contratos simples possuem SLA de até 5 dias úteis, enquanto demandas complexas podem ter prazo de até 15 dias úteis. Os prazos são comunicados no GLPI e podem ser ajustados pelo Jurídico, se necessário.", "quem": "Dr. Lucas Serafim", "obs": "A Política encontra-se em : SharePoint>Politicas e Manuais Operações > Políticas > Corporativo > Juridico ou SharePoint>Politicas e Manuais Administrativos > Políticas > Corporativo > Juridico"}, {"id": 139, "departamento": "Juridico", "pergunta": "Como posso saber o prazo de atendimento (SLA) da minha solicitação ao Jurídico?", "resposta": "A tabela completa de prazos (SLA) está disponível na Política de Solicitação e Atendimento Juridico, publicada no SharePoint.", "quem": "Dr. Lucas Serafim", "obs": "A Política encontra-se em : SharePoint>Politicas e Manuais Operações > Políticas > Corporativo > Juridico ou SharePoint>Politicas e Manuais Administrativos > Políticas > Corporativo > Juridico"}, {"id": 140, "departamento": "Convenn", "pergunta": "Como funciona o sistema de autosserviço da lanchonete “Convenn”?", "resposta": "A lanchonete opera sem atendentes, em regime de autosserviço. O usuário escolhe os produtos, realiza o pagamento no totem eletrônico e só então pode efetuar o consumo. As formas de pagamento aceitas estão informadas no próprio totem.", "quem": "Laurye Nunes", "obs": "A Política encontra-se em : SharePoint>Politicas e Manuais Administrativos > Políticas > Corporativo > Convenn"}, {"id": 141, "departamento": "Convenn", "pergunta": "Posso consumir o produto antes de efetuar o pagamento?", "resposta": "Não. O consumo só é permitido após a confirmação do pagamento no totem. Retirar ou consumir produtos sem registro de pagamento caracteriza uso indevido do sistema e pode gerar bloqueio de acesso.", "quem": "Laurye Nunes", "obs": "A Política encontra-se em : SharePoint>Politicas e Manuais Administrativos > Políticas > Corporativo > Convenn"}, {"id": 142, "departamento": "Convenn", "pergunta": "O que devo fazer em caso de problemas ou necessidade de devolução de marmita?", "resposta": "A devolução deve ser comunicada imediatamente ao Gestor do Convenn (Assistente de Diretoria – Sede). A situação poderá ser tratada de duas formas: Reposição: entrega de outro produto de igual valor; ou Ressarcimento: devolução do valor pago, desde que solicitada em até 10 minutos após o pagamento. É obrigatório apresentar o produto com a cinta de identificação e o cupom fiscal.", "quem": "Laurye Nunes", "obs": "A Política encontra-se em : SharePoint>Politicas e Manuais Administrativos > Políticas > Corporativo > Convenn"}, {"id": 143, "departamento": "Convenn", "pergunta": "Como é feito o controle e a segurança da lanchonete?", "resposta": "Todas as transações e movimentações são registradas para controle e auditoria. O sistema é baseado na confiança e responsabilidade individual. Em caso de irregularidades, a equipe responsável poderá contatar o usuário, e ocorrências recorrentes poderão resultar em suspensão temporária de acesso e outras medidas disciplinares.", "quem": "Laurye Nunes", "obs": "A Política encontra-se em : SharePoint>Politicas e Manuais Administrativos > Políticas > Corporativo > Convenn"}, {"id": 144, "departamento": "Convenn", "pergunta": "A política da lanchonete pode ser alterada?", "resposta": "Sim. A Política de Utilização da Lanchonete Autônoma “Convenn” pode ser atualizada a qualquer momento, sem aviso prévio, conforme decisão da administração responsável.", "quem": "Laurye Nunes", "obs": "A Política encontra-se em : SharePoint>Politicas e Manuais Administrativos > Políticas > Corporativo > Convenn"}, {"id": 145, "departamento": "Suprimentos", "pergunta": "PEDIDO EXTRA - Qual é o objetivo da nova alçada de aprovação para produtos extras?", "resposta": "A nova alçada visa aprimorar o controle e a governança nas solicitações de produtos extras, assegurando que todas as demandas sejam justificadas, aprovadas conforme o nível de responsabilidade e compatíveis com o planejamento orçamentário.", "quem": "Comprador da Categoria", "obs": ""}, {"id": 146, "departamento": "Suprimentos", "pergunta": "PEDIDO EXTRA - Quais categorias os coordenadores podem aprovar?", "resposta": "Os Coordenadores têm alçada de aprovação exclusiva para itens das categorias: Lanchonete, Hortifruti e Padaria. ⚠️ Atenção: solicitações recorrentes ou decorrentes de falha de planejamento serão auditadas e revisadas pelos GOs.", "quem": "Comprador da Categoria", "obs": ""}, {"id": 147, "departamento": "Suprimentos", "pergunta": "PEDIDO EXTRA - Qual é o papel dos GOs no novo fluxo?", "resposta": "Os GOs (Gestores Operacionais) não possuem alçada de aprovação, mas são responsáveis por: Filtrar e consolidar as solicitações das regionais; Garantir que apenas demandas devidamente justificadas sejam encaminhadas à Diretoria; Seguir o cronograma de envio que será divulgado posteriormente.", "quem": "Comprador da Categoria", "obs": ""}, {"id": 148, "departamento": "Suprimentos", "pergunta": "PEDIDO EXTRA - Quais categorias dependem da aprovação da Diretoria?", "resposta": "A Diretoria será responsável pela aprovação das solicitações das categorias: PERECIVEIS, ESTOCÁVEIS, LIMPEZA E DESCARTAVEIS.", "quem": "Comprador da Categoria", "obs": ""}, {"id": 149, "departamento": "Suprimentos", "pergunta": "PEDIDO EXTRA - Como será feito o monitoramento das solicitações e aprovações?", "resposta": "Todas as solicitações e aprovações serão monitoradas continuamente pela Auditoria. A Diretoria receberá relatórios semanais com os registros de extras e respectivos responsáveis pelas aprovações, garantindo transparência, rastreabilidade e coerência nas decisões de compra.", "quem": "Comprador da Categoria", "obs": ""}, {"id": 150, "departamento": "Suprimentos", "pergunta": "PEDIDO EXTRA - Itens de Lanchonete serão considerados EXTRA?", "resposta": "NÃO! para que possamos avaliar apenas solicitações extras, é necessário que itens de Lanchonete não sejam classificados como Extras. Portanto, para pedidos de lanchonete não é necessário marcar o box Extra SOMBREADO DE AMARELA - ver IMAGEM NA ABA PEDIDO EXTRA", "quem": "Comprador da Categoria", "obs": ""}, {"id": 151, "departamento": "Suprimentos", "pergunta": "PEDIDO EXTRA - Qual o padrão para preenchimento do campo justificativa?", "resposta": "É obrigatório inserir a justificativa do Pedido Extra, informando de forma clara e objetiva o motivo real da solicitação. Essa informação é fundamental para garantir a rastreabilidade e a transparência do processo.", "quem": "Comprador da Categoria", "obs": "⚠️ ATENÇÃO: Caso o sistema não apresente uma opção pré-definida de justificativa para o caso, deve-se preencher o campo manualmente, digitando a justificativa com LETRAS MAIÚSCULAS, conforme orientado. Além disso, é imprescindível marcar o campo “Extra” com o (Flegue), conforme demonstrado no print da ABA PEDIDO EXTRA. Essa etapa garante que o pedido seja corretamente classificado e tratado como um pedido fora do padrão. OBS.: PEDIDO DE LANCHONETE NÃO DEVE SELECIONAR O CAMPO EXTRA."}, {"id": 152, "departamento": "Suprimentos", "pergunta": "PEDIDO LANCHONETE - Itens de Lanchonete serão considerados EXTRA?", "resposta": "Pedidos de Lanchonete não devem ser classificados como “Extra”, pois tratam-se de itens não planejados e de abastecimento recorrente. Portanto, não marque a flag “EXTRA” ao registrar esse tipo de solicitação.", "quem": "Comprador da Categoria", "obs": ""}, {"id": 153, "departamento": "Corporativo", "pergunta": "Contratei um serviço cuja forma de pagamento acordada é parcelada. Devo abrir quantos chamados?", "resposta": "Abrir apenas um chamado, informando no campo de descrição que o pagamento será parcelado. Anexar a nota fiscal e os boletos correspondentes para cada parcela.", "quem": "", "obs": ""}, {"id": 154, "departamento": "Financeiro", "pergunta": "Contratei um serviço cuja forma de pagamento acordada é parcelada. Devo abrir quantos chamados?", "resposta": "Abrir apenas um chamado, informando no campo de descrição que o pagamento será parcelado. Anexar a nota fiscal e os boletos correspondentes para cada parcela.", "quem": "", "obs": ""}, {"id": 155, "departamento": "Fiscal", "pergunta": "Contratei um serviço cuja forma de pagamento acordada é parcelada. Devo abrir quantos chamados?", "resposta": "Registre apenas um chamado, informando no campo de descrição que o pagamento será parcelado. Anexar a nota fiscal e os boletos correspondentes para cada parcela.", "quem": "", "obs": ""}, {"id": 156, "departamento": "Corporativo", "pergunta": "Qual o procedimento para emissão de nota fiscal de Doação?", "resposta": "Toda e qualquer doação deverá seguir o processo de DOAÇÃO e as notas fiscais deverão ser lançadas na operação 55", "quem": "Vitor Albuquerque", "obs": "A Política encontra-se em : SharePoint>Politicas e Manuais ADM > Políticas > CORPORATIVO"}, {"id": 157, "departamento": "Recursos_Humanos", "pergunta": "Como funciona os recebíveis variáveis _ comissão", "resposta": "Toda e qualquer comissão deverá ser encaminhada ao gestor imediato conforme alçada de aprovação e enviada por email conforme campo observação. Após as aprovações a solicitação deverá ser enviada para criação de AF e o lançamento deverá estar vinculado a AF conforme aprovação.", "quem": "Conforme campo observação", "obs": "CLT - RH \"Marcio\" / PJ - Gestor Imediato conforme alçada de aprovação."}];
+
+const STORAGE_KEYS = { OVERLAY: 'faqdp:overlay', ACCESS: 'faqdp:access', USER: 'faqdp:user' };
+
+/* =========================================================
+   CONTROLE DE ACESSO
+   Logins autorizados a RESPONDER / EDITAR / EXCLUIR.
+   >>> ALTERE A SENHA COMPARTILHADA AQUI: <<< */
+const ACCESS_PASSWORD = 'D&P@2026';
+const AUTH_USERS = ['Katya.araujo','Anna.costa','Cristiane.emple','Diogo.lisboa','Tamires.ferreira'];
+let currentUser = null;
+function findUser(input){
+  const n = (input||'').trim().toLowerCase();
+  return AUTH_USERS.find(u => u.toLowerCase() === n) || null;
+}
+function isAuthorized(){ return !!currentUser && AUTH_USERS.some(u => u.toLowerCase() === currentUser.toLowerCase()); }
+function isPending(faq){ return !(faq && faq.resposta && faq.resposta.toString().trim()); }
+
+let overlay = { edits:{}, deletes:[], adds:[] };
+let access = { counts:{} };
+let nextAddId = Math.max(...FAQ_BASE.map(f=>f.id)) + 1;
+
+let currentDeptFilter = null;
+let currentQuery = '';
+
+/* ---------------- storage helpers ---------------- */
+async function loadStorage(){
+  try{
+    const o = await window.storage.get(STORAGE_KEYS.OVERLAY, false);
+    if(o && o.value) overlay = JSON.parse(o.value);
+  }catch(e){ /* sem dados salvos ainda */ }
+  try{
+    const a = await window.storage.get(STORAGE_KEYS.ACCESS, false);
+    if(a && a.value) access = JSON.parse(a.value);
+  }catch(e){ /* sem dados salvos ainda */ }
+  try{
+    const u = await window.storage.get(STORAGE_KEYS.USER, false);
+    if(u && u.value){ const su = findUser(JSON.parse(u.value)); if(su) currentUser = su; }
+  }catch(e){ /* sem login salvo */ }
+  const allIds = [...FAQ_BASE.map(f=>f.id), ...overlay.adds.map(f=>f.id)];
+  if(allIds.length) nextAddId = Math.max(...allIds) + 1;
+}
+async function saveOverlay(){
+  try{ await window.storage.set(STORAGE_KEYS.OVERLAY, JSON.stringify(overlay), false); }
+  catch(e){ showToast('Não foi possível salvar as alterações.'); }
+}
+async function saveAccess(){
+  try{ await window.storage.set(STORAGE_KEYS.ACCESS, JSON.stringify(access), false); }
+  catch(e){ /* contagem de acesso não é crítica */ }
+}
+async function saveUser(){
+  try{ await window.storage.set(STORAGE_KEYS.USER, JSON.stringify(currentUser||''), false); }
+  catch(e){ /* login não persistido */ }
+}
+
+/* ---------------- merged data ---------------- */
+function getAllFaqs(){
+  const deletedSet = new Set(overlay.deletes);
+  const base = FAQ_BASE
+    .filter(f => !deletedSet.has(f.id))
+    .map(f => overlay.edits[f.id] ? {...f, ...overlay.edits[f.id]} : f);
+  const adds = overlay.adds.filter(f => !deletedSet.has(f.id));
+  return [...base, ...adds];
+}
+function getFaqById(id){ return getAllFaqs().find(f => f.id === id); }
+
+/* ---------------- text normalization / search ---------------- */
+const STOPWORDS = new Set(['a','o','as','os','de','do','da','dos','das','e','ou','que','com','para','por','em','no','na','nos','nas','um','uma','uns','umas','se','sua','seu','suas','seus','como','qual','quais','quando','onde','quem','é','sou','meu','minha','meus','minhas','ao','aos','à','às','até','sem','mas','já','não','sim','tem','têm','foi','ser','está','estou','vou','posso','devo','preciso','favor','por favor','gostaria']);
+
+function normalize(str){
+  return (str||'').toString().toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+    .replace(/[^a-z0-9\s]/g,' ')
+    .replace(/\s+/g,' ').trim();
+}
+function tokenize(str){
+  return normalize(str).split(' ').filter(t => t.length>1 && !STOPWORDS.has(t));
+}
+
+function scoreFaq(faq, queryTokens, normQuery){
+  const normPergunta = normalize(faq.pergunta);
+  const normResposta = normalize(faq.resposta);
+  const perguntaTokens = tokenize(faq.pergunta);
+  const respostaTokens = tokenize(faq.resposta);
+  let score = 0;
+  if(normQuery.length>2 && normPergunta.includes(normQuery)) score += 8;
+  queryTokens.forEach(qt=>{
+    if(perguntaTokens.includes(qt)) score += 3;
+    else if(perguntaTokens.some(pt => pt.includes(qt) || qt.includes(pt))) score += 1.4;
+    if(respostaTokens.includes(qt)) score += 1;
+    else if(respostaTokens.some(rt => rt.includes(qt))) score += 0.4;
+  });
+  return score;
+}
+
+function searchFaqs(query, deptFilter){
+  const all = getAllFaqs();
+  const normQuery = normalize(query);
+  const queryTokens = tokenize(query);
+  let pool = all;
+  if(deptFilter) pool = pool.filter(f => normalize(f.departamento) === deptFilter);
+  if(!normQuery) return [];
+  const scored = pool.map(f => ({f, s: scoreFaq(f, queryTokens, normQuery)}))
+    .filter(x => x.s > 0)
+    .sort((a,b)=> b.s - a.s);
+  return scored.slice(0, 8).map(x=>x.f);
+}
+
+function suggestFaqs(query, limit=6){
+  const normQuery = normalize(query);
+  if(normQuery.length < 2) return [];
+  const all = getAllFaqs();
+  return all
+    .filter(f => normalize(f.pergunta).includes(normQuery))
+    .slice(0, limit);
+}
+
+/* ---------------- department display / colors ---------------- */
+const TAB_PALETTE = ['#B5532C','#1F6F5C','#3B4C7A','#C08A1E','#7A4068','#51606E','#6B7A3B','#8C3B3B','#2F6F4F','#A8763E','#3E6E8C','#7A5230'];
+const deptColorCache = {};
+function deptColor(dept){
+  const key = normalize(dept) || 'geral';
+  if(!deptColorCache[key]){
+    let h = 0; for(let i=0;i<key.length;i++) h = (h*31 + key.charCodeAt(i)) >>> 0;
+    deptColorCache[key] = TAB_PALETTE[h % TAB_PALETTE.length];
+  }
+  return deptColorCache[key];
+}
+function deptDisplayMap(){
+  const map = {};
+  getAllFaqs().forEach(f=>{
+    const key = normalize(f.departamento) || 'geral';
+    if(!map[key]) map[key] = f.departamento.trim() || 'Geral';
+  });
+  return map;
+}
+
+/* ---------------- rendering: consulta ---------------- */
+function deptMatchCounts(query){
+  const counts = {};
+  if(!normalize(query)) return counts;
+  const normQuery = normalize(query);
+  const queryTokens = tokenize(query);
+  getAllFaqs().forEach(f=>{
+    if(scoreFaq(f, queryTokens, normQuery) > 0){
+      const key = normalize(f.departamento) || 'geral';
+      counts[key] = (counts[key] || 0) + 1;
+    }
+  });
+  return counts;
+}
+
+function updateDeptComboLabel(){
+  const map = deptDisplayMap();
+  document.getElementById('dept-combo-label').textContent =
+    currentDeptFilter ? (map[currentDeptFilter] || 'Departamento') : 'Todos os departamentos';
+}
+
+function renderDeptCombo(){
+  const map = deptDisplayMap();
+  const keys = Object.keys(map).sort((a,b)=> map[a].localeCompare(map[b]));
+  const counts = deptMatchCounts(currentQuery);
+  const totalMatches = Object.values(counts).reduce((a,b)=>a+b,0);
+  const panel = document.getElementById('dept-combo-panel');
+
+  const allRow = `
+    <div class="dept-option ${currentDeptFilter===null ? 'active' : ''}" data-key="" role="option">
+      <span>Todos os departamentos</span>
+      ${currentQuery ? `<span class="match-count">${totalMatches}</span>` : ''}
+    </div>`;
+
+  const rows = keys.map(key=>{
+    const c = counts[key] || 0;
+    const hasMatch = !!currentQuery && c > 0;
+    const cls = ['dept-option'];
+    if(currentDeptFilter === key) cls.push('active');
+    else if(hasMatch) cls.push('has-match');
+    return `
+      <div class="${cls.join(' ')}" data-key="${escapeHtml(key)}" role="option">
+        <span>${escapeHtml(map[key])}</span>
+        ${currentQuery ? `<span class="match-count">${c}</span>` : ''}
+      </div>`;
+  });
+
+  panel.innerHTML = allRow + rows.join('');
+  panel.querySelectorAll('.dept-option').forEach(opt=>{
+    opt.addEventListener('click', ()=>{
+      currentDeptFilter = opt.dataset.key || null;
+      closeDeptCombo();
+      renderDeptFilterUI();
+      runSearch();
+    });
+  });
+}
+
+function openDeptCombo(){
+  renderDeptCombo();
+  document.getElementById('dept-combo-panel').classList.remove('hidden');
+  document.getElementById('dept-combo-btn').setAttribute('aria-expanded','true');
+}
+function closeDeptCombo(){
+  document.getElementById('dept-combo-panel').classList.add('hidden');
+  document.getElementById('dept-combo-btn').setAttribute('aria-expanded','false');
+}
+document.getElementById('dept-combo-btn').addEventListener('click', (e)=>{
+  e.stopPropagation();
+  const isHidden = document.getElementById('dept-combo-panel').classList.contains('hidden');
+  if(isHidden) openDeptCombo(); else closeDeptCombo();
+});
+document.addEventListener('click', (e)=>{
+  if(!e.target.closest('#dept-combo')) closeDeptCombo();
+});
+
+function renderDeptFilterUI(){
+  const map = deptDisplayMap();
+  if(currentDeptFilter && !map[currentDeptFilter]) currentDeptFilter = null;
+  updateDeptComboLabel();
+  renderDeptCombo();
+}
+
+function faqCardHTML(faq){
+  const color = deptColor(faq.departamento);
+  const dept = faq.departamento || 'Geral';
+  const quem = faq.quem || '—';
+  const pend = isPending(faq);
+  return `
+  <div class="faq-card">
+    <div class="faq-tab${pend?' tab-pending':''}" style="background:${color}"><span>${escapeHtml(dept).toUpperCase()}</span></div>
+    <div class="faq-body">
+      <div class="faq-q">${escapeHtml(faq.pergunta)}</div>
+      <div class="faq-a-label">RESPOSTA OFICIAL</div>
+      ${pend ? `<p class="faq-a faq-pending">\u23F3 Pergunta pendente de resposta.</p>` : `<p class="faq-a">${escapeHtml(faq.resposta)}</p>`}
+      <div class="faq-meta">
+        <div><span class="lbl">DEPARTAMENTO</span>${escapeHtml(dept)}</div>
+        <div><span class="lbl">QUEM PROCURAR</span>${escapeHtml(quem)}</div>
+      </div>
+      ${faq.obs ? `<div class="faq-obs"><strong>Observação:</strong> <span class="obs-path">${escapeHtml(faq.obs)}</span></div>` : ''}
+      ${anexoHTML(faq)}
+      ${linkHTML(faq)}
+    </div>
+  </div>`;
+}
+
+function anexoHTML(faq){
+  if(!faq.anexo || !faq.anexo.data) return '';
+  const nome = escapeHtml(faq.anexo.name || 'documento');
+  return `<div class="faq-doc">
+    <div class="doc-name">📎 <span>${nome}</span></div>
+    <button type="button" class="btn-doc" onclick="verAnexo(${faq.id})">Ver documento</button>
+  </div>`;
+}
+
+function normLink(u){
+  let h = (u||'').trim();
+  if(!h) return '';
+  if(!/^[a-z]+:\/\//i.test(h)) h = 'https://' + h;
+  return h;
+}
+function linkHTML(faq){
+  if(!faq.link) return '';
+  return `<div class="faq-doc">
+    <div class="doc-name">🔗 <span>${escapeHtml(faq.link)}</span></div>
+    <a class="btn-doc" href="${escapeHtml(normLink(faq.link))}" target="_blank" rel="noopener noreferrer">Baixar documento</a>
+  </div>`;
+}
+
+function openDataUrl(dataUrl, fallbackType){
+  try{
+    const parts = dataUrl.split(',');
+    const mime = (parts[0].match(/data:([^;]+)/)||[])[1] || fallbackType || 'application/octet-stream';
+    const bin = atob(parts[1]);
+    const bytes = new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
+    const blob = new Blob([bytes], {type:mime});
+    const url = URL.createObjectURL(blob);
+    const w = window.open(url, '_blank');
+    if(!w){ const a=document.createElement('a'); a.href=url; a.download='documento'; document.body.appendChild(a); a.click(); a.remove(); }
+    setTimeout(()=>URL.revokeObjectURL(url), 60000);
+  }catch(e){ showToast('Não foi possível abrir o documento.'); }
+}
+
+function verAnexo(id){
+  const faq = getFaqById(id);
+  if(!faq || !faq.anexo || !faq.anexo.data){ showToast('Documento não disponível.'); return; }
+  openDataUrl(faq.anexo.data, faq.anexo.type);
+}
+
+function runSearch(){
+  const resultsEl = document.getElementById('results');
+  const metaEl = document.getElementById('results-meta');
+  renderDeptCombo();
+  if(!currentQuery){
+    resultsEl.innerHTML = '';
+    metaEl.textContent = '';
+    return;
+  }
+  const matches = searchFaqs(currentQuery, currentDeptFilter);
+  if(matches.length === 0){
+    metaEl.textContent = '';
+    resultsEl.innerHTML = `<div class="empty-state"><div class="empty-title">Não tenho resposta para a pergunta.</div><div>Tente outra palavra-chave ou remova o filtro de departamento.</div></div>`;
+    return;
+  }
+  metaEl.textContent = matches.length === 1 ? '1 resposta encontrada na base' : `${matches.length} respostas encontradas na base`;
+  resultsEl.innerHTML = `<div class="card-stack">${matches.map(faqCardHTML).join('')}</div>`;
+  matches.forEach(f => registerAccess(f.id));
+}
+
+function registerAccess(id){
+  access.counts[id] = (access.counts[id] || 0) + 1;
+  saveAccess();
+}
+
+function escapeHtml(str){
+  const div = document.createElement('div');
+  div.textContent = str==null ? '' : str;
+  return div.innerHTML;
+}
+
+/* ---------------- suggestions ---------------- */
+const searchInput = document.getElementById('search-input');
+const suggestionsEl = document.getElementById('suggestions');
+let suggestTimer = null;
+searchInput.addEventListener('input', ()=>{
+  if(searchInput.value.trim() === ''){
+    currentQuery = '';
+    suggestionsEl.classList.add('hidden');
+    suggestionsEl.innerHTML = '';
+    runSearch();
+  }
+  clearTimeout(suggestTimer);
+  suggestTimer = setTimeout(()=>{
+    const val = searchInput.value;
+    const sugg = suggestFaqs(val);
+    if(sugg.length === 0 || normalize(val).length < 2){
+      suggestionsEl.classList.add('hidden');
+      suggestionsEl.innerHTML = '';
+      return;
+    }
+    suggestionsEl.innerHTML = sugg.map(f => `
+      <div class="suggestion-item" data-id="${f.id}">
+        <span>${escapeHtml(f.pergunta)}</span>
+        <span class="suggestion-tag">${escapeHtml(f.departamento)}</span>
+      </div>`).join('');
+    suggestionsEl.classList.remove('hidden');
+    suggestionsEl.querySelectorAll('.suggestion-item').forEach(item=>{
+      item.addEventListener('click', ()=>{
+        const faq = getFaqById(Number(item.dataset.id));
+        searchInput.value = faq.pergunta;
+        suggestionsEl.classList.add('hidden');
+        currentQuery = faq.pergunta;
+        runSearch();
+      });
+    });
+  }, 150);
+});
+document.addEventListener('click', (e)=>{
+  if(!e.target.closest('.search-slot') && !e.target.closest('.suggestions')){
+    suggestionsEl.classList.add('hidden');
+  }
+});
+document.getElementById('search-form').addEventListener('submit', (e)=>{
+  e.preventDefault();
+  currentQuery = searchInput.value.trim();
+  suggestionsEl.classList.add('hidden');
+  runSearch();
+});
+
+/* ---------------- navigation ---------------- */
+document.getElementById('nav-tabs').addEventListener('click', (e)=>{
+  const btn = e.target.closest('.tab-btn');
+  if(!btn) return;
+  if(btn.dataset.view === 'painel' && !isAuthorized()){ showToast('Apenas logins autorizados podem acessar o Painel.'); openLogin(); return; }
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('view-' + btn.dataset.view).classList.add('active');
+  if(btn.dataset.view === 'painel') renderPainel();
+  if(btn.dataset.view === 'gestao') renderGestaoTable();
+  if(btn.dataset.view === 'pendentes') renderPendentes();
+});
+
+/* ---------------- painel (dashboard) ---------------- */
+function renderPainel(){
+  const all = getAllFaqs();
+  const map = deptDisplayMap();
+  const deptCounts = {};
+  all.forEach(f=>{
+    const key = normalize(f.departamento) || 'geral';
+    deptCounts[key] = (deptCounts[key]||0) + 1;
+  });
+  const deptEntries = Object.entries(deptCounts).sort((a,b)=> b[1]-a[1]);
+  const maxCount = deptEntries.length ? deptEntries[0][1] : 1;
+
+  document.getElementById('metrics-grid').innerHTML = `
+    <div class="metric-card"><div class="metric-num">${all.length}</div><div class="metric-lbl">FAQs cadastradas</div></div>
+    <div class="metric-card"><div class="metric-num">${deptEntries.length}</div><div class="metric-lbl">Departamentos</div></div>
+    <div class="metric-card"><div class="metric-num">${overlay.adds.length}</div><div class="metric-lbl">Inclusões manuais</div></div>
+    <div class="metric-card"><div class="metric-num">${Object.values(access.counts).reduce((a,b)=>a+b,0)}</div><div class="metric-lbl">Consultas registradas</div></div>
+  `;
+
+  document.getElementById('dept-bars').innerHTML = deptEntries.map(([key,count])=>`
+    <div class="bar-row">
+      <div class="bar-label" title="${escapeHtml(map[key])}">${escapeHtml(map[key])}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${(count/maxCount*100).toFixed(0)}%; background:${deptColor(map[key])}"></div></div>
+      <div class="bar-count">${count}</div>
+    </div>`).join('') || `<div class="muted-note">Sem dados ainda.</div>`;
+
+  const accessEntries = Object.entries(access.counts)
+    .map(([id,count])=>({faq:getFaqById(Number(id)), count}))
+    .filter(x=>x.faq)
+    .sort((a,b)=>b.count-a.count);
+
+  document.getElementById('top-consulted').innerHTML = accessEntries.slice(0,5).map((x,i)=>`
+    <li><span><span class="rank-num">${i+1}.</span>${escapeHtml(x.faq.pergunta)}</span><span class="muted-note">${x.count}x</span></li>
+  `).join('') || `<li class="muted-note">Nenhuma consulta registrada ainda.</li>`;
+
+  const recentAdds = [...overlay.adds].sort((a,b)=> (b.created_at||0) - (a.created_at||0)).slice(0,5);
+  document.getElementById('recent-additions').innerHTML = recentAdds.map(f=>`
+    <li><span>${escapeHtml(f.pergunta)}</span><span class="muted-note">${escapeHtml(f.departamento)}</span></li>
+  `).join('') || `<li class="muted-note">Nenhuma inclusão manual ainda — todos os registros vêm da base original.</li>`;
+
+  const rankingRows = accessEntries.slice(0,10).map((x,i)=>`
+    <tr><td>${i+1}</td><td>${escapeHtml(x.faq.pergunta)}</td><td>${escapeHtml(x.faq.departamento)}</td><td>${x.count}</td></tr>
+  `).join('');
+  document.getElementById('ranking-table').innerHTML = `
+    <tr><th>#</th><th>Pergunta</th><th>Departamento</th><th>Acessos</th></tr>
+    ${rankingRows || `<tr><td colspan="4" class="muted-note">Sem acessos registrados ainda.</td></tr>`}
+  `;
+}
+
+/* ---------------- gestao (admin) ---------------- */
+let gestaoFilter = '';
+function renderGestaoTable(){
+  const wrap = document.getElementById('gestao-table-wrap');
+  const auth = isAuthorized();
+  const all = getAllFaqs();
+  const normFilter = normalize(gestaoFilter);
+  const filtered = normFilter
+    ? all.filter(f => normalize(f.pergunta).includes(normFilter) || normalize(f.departamento).includes(normFilter))
+    : all;
+  if(filtered.length === 0){
+    wrap.innerHTML = `<div class="empty-state">Nenhum registro encontrado para este filtro.</div>`;
+    return;
+  }
+  wrap.innerHTML = `
+    <table class="admin">
+      <tr><th>ID</th><th>Status</th><th>Departamento</th><th>Pergunta</th><th>Quem procurar</th><th>Ações</th></tr>
+      ${filtered.map(f=>`
+        <tr class="${isPending(f)?'row-pending':''}">
+          <td class="mono">${f.id}</td>
+          <td>${isPending(f)?'<span class="badge-status pend">PENDENTE</span>':'<span class="badge-status ok">RESPONDIDA</span>'}</td>
+          <td><span class="badge-dept" style="background:${deptColor(f.departamento)}">${escapeHtml(f.departamento)}</span></td>
+          <td class="q-cell">${escapeHtml(f.pergunta)}</td>
+          <td>${escapeHtml(f.quem||'—')}</td>
+          <td class="actions">
+            ${f.anexo && f.anexo.data ? `<button class="small-btn" data-doc="${f.id}" title="${escapeHtml(f.anexo.name||'documento')}">📎 Ver</button>` : ''}
+            ${f.link ? `<a class="small-btn" href="${escapeHtml(normLink(f.link))}" target="_blank" rel="noopener" title="Abrir link do documento">🔗 Link</a>` : ''}
+            ${auth ? `<button class="small-btn" data-edit="${f.id}">${isPending(f)?'Responder':'Editar'}</button>
+            <button class="small-btn danger" data-del="${f.id}">Excluir</button>` : `<span class="lock-note">🔒 login autorizado</span>`}
+          </td>
+        </tr>
+      `).join('')}
+    </table>`;
+  wrap.querySelectorAll('[data-edit]').forEach(btn=>{
+    btn.addEventListener('click', ()=> openModal(getFaqById(Number(btn.dataset.edit))));
+  });
+  wrap.querySelectorAll('[data-del]').forEach(btn=>{
+    btn.addEventListener('click', ()=> deleteFaq(Number(btn.dataset.del)));
+  });
+  wrap.querySelectorAll('[data-doc]').forEach(btn=>{
+    btn.addEventListener('click', ()=> verAnexo(Number(btn.dataset.doc)));
+  });
+}
+
+document.getElementById('gestao-search').addEventListener('input', (e)=>{
+  gestaoFilter = e.target.value;
+  renderGestaoTable();
+});
+
+/* ---------------- modal: add / edit ---------------- */
+const modalOverlay = document.getElementById('modal-overlay');
+const faqForm = document.getElementById('faq-form');
+
+let modalAnexo = null; // {name, type, data} ou null
+const anexoInput = document.getElementById('f-anexo-input');
+function updateAnexoUI(){
+  const nameEl = document.getElementById('f-anexo-name');
+  const viewBtn = document.getElementById('f-anexo-view');
+  const remBtn = document.getElementById('f-anexo-remove');
+  const pick = document.getElementById('f-anexo-pick');
+  if(modalAnexo){
+    nameEl.textContent = '📎 ' + modalAnexo.name;
+    nameEl.classList.add('has-file');
+    viewBtn.style.display = ''; remBtn.style.display = '';
+    pick.textContent = '📎 Trocar arquivo';
+  } else {
+    nameEl.textContent = 'Nenhum arquivo anexado.';
+    nameEl.classList.remove('has-file');
+    viewBtn.style.display = 'none'; remBtn.style.display = 'none';
+    pick.textContent = '📎 Anexar arquivo';
+  }
+}
+document.getElementById('f-anexo-pick').addEventListener('click', ()=> anexoInput.click());
+document.getElementById('f-anexo-remove').addEventListener('click', ()=>{ modalAnexo = null; updateAnexoUI(); });
+document.getElementById('f-anexo-view').addEventListener('click', ()=>{ if(modalAnexo) openDataUrl(modalAnexo.data, modalAnexo.type); });
+anexoInput.addEventListener('change', (e)=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  const okType = /^(image\/|application\/pdf)/.test(file.type) || /\.(pdf|jpe?g|png|gif|webp)$/i.test(file.name);
+  if(!okType){ showToast('Formato não suportado. Use PDF, JPEG ou imagem.'); anexoInput.value=''; return; }
+  if(file.size > 8*1024*1024){ showToast('Arquivo muito grande (máx. 8 MB).'); anexoInput.value=''; return; }
+  const reader = new FileReader();
+  reader.onload = (evt)=>{ modalAnexo = { name:file.name, type:file.type, data: evt.target.result }; updateAnexoUI(); showToast('Arquivo anexado. Clique em Salvar para confirmar.'); };
+  reader.readAsDataURL(file);
+  anexoInput.value = '';
+});
+
+function populateDeptOptions(selectedDept){
+  const sel = document.getElementById('f-dept');
+  const map = deptDisplayMap();
+  const labels = Object.values(map).sort((a,b)=>a.localeCompare(b));
+  sel.innerHTML = labels.map(l => `<option value="${escapeHtml(l)}">${escapeHtml(l)}</option>`).join('')
+    + `<option value="__new__">+ Adicionar novo departamento</option>`;
+  const newWrap = document.getElementById('f-dept-new-wrap');
+  const newInput = document.getElementById('f-dept-new');
+  if(selectedDept){
+    const match = labels.find(l => normalize(l) === normalize(selectedDept));
+    if(match){
+      sel.value = match;
+      newWrap.style.display = 'none';
+      newInput.value = '';
+    } else {
+      sel.value = '__new__';
+      newWrap.style.display = '';
+      newInput.value = selectedDept;
+    }
+  } else {
+    sel.value = labels[0] || '__new__';
+    newWrap.style.display = 'none';
+    newInput.value = '';
+  }
+}
+document.getElementById('f-dept').addEventListener('change', (e)=>{
+  const wrap = document.getElementById('f-dept-new-wrap');
+  if(e.target.value === '__new__'){
+    wrap.style.display = '';
+    document.getElementById('f-dept-new').focus();
+  } else {
+    wrap.style.display = 'none';
+  }
+});
+
+function openModal(faq){
+  const auth = isAuthorized();
+  if(faq && !auth){ showToast('Apenas logins autorizados podem editar/responder.'); openLogin(); return; }
+  document.getElementById('modal-title').textContent = faq ? (isPending(faq)?'Responder pergunta':'Editar pergunta') : 'Nova pergunta';
+  document.getElementById('f-id').value = faq ? faq.id : '';
+  populateDeptOptions(faq ? faq.departamento : null);
+  document.getElementById('f-pergunta').value = faq ? faq.pergunta : '';
+  document.getElementById('f-resposta').value = faq ? faq.resposta : '';
+  document.getElementById('f-quem').value = faq ? faq.quem : '';
+  document.getElementById('f-obs').value = faq ? faq.obs : '';
+  document.getElementById('f-link').value = faq && faq.link ? faq.link : '';
+  modalAnexo = (faq && faq.anexo && faq.anexo.data) ? {...faq.anexo} : null;
+  updateAnexoUI();
+  configureModalAccess(auth);
+  modalOverlay.classList.remove('hidden');
+}
+
+function configureModalAccess(auth){
+  document.querySelectorAll('#faq-form .restricted').forEach(el => el.style.display = auth ? '' : 'none');
+  const cancelBtn = document.getElementById('modal-cancel');
+  const submitBtn = document.getElementById('modal-submit');
+  if(auth){ cancelBtn.style.display=''; submitBtn.textContent='Salvar'; submitBtn.style.width=''; }
+  else { cancelBtn.style.display='none'; submitBtn.textContent='Enviar pergunta'; submitBtn.style.width='100%'; }
+}
+function closeModal(){
+  modalOverlay.classList.add('hidden');
+  faqForm.reset();
+  modalAnexo = null;
+  updateAnexoUI();
+  document.getElementById('f-dept-new-wrap').style.display = 'none';
+}
+document.getElementById('btn-new').addEventListener('click', ()=> openModal(null));
+document.getElementById('modal-cancel').addEventListener('click', closeModal);
+modalOverlay.addEventListener('click', (e)=>{ if(e.target === modalOverlay) closeModal(); });
+
+faqForm.addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  const id = document.getElementById('f-id').value;
+  const deptSelectVal = document.getElementById('f-dept').value;
+  const departamento = deptSelectVal === '__new__'
+    ? document.getElementById('f-dept-new').value.trim()
+    : deptSelectVal;
+  if(!departamento){
+    showToast('Informe o nome do novo departamento.');
+    return;
+  }
+  const auth = isAuthorized();
+  if(id && !auth){ showToast('Apenas logins autorizados podem editar.'); return; }
+  const fields = {
+    departamento,
+    pergunta: document.getElementById('f-pergunta').value.trim(),
+    resposta: auth ? document.getElementById('f-resposta').value.trim() : '',
+    quem: auth ? document.getElementById('f-quem').value.trim() : '',
+    obs: auth ? document.getElementById('f-obs').value.trim() : '',
+    link: auth ? document.getElementById('f-link').value.trim() : '',
+    anexo: auth ? (modalAnexo || null) : null,
+  };
+  if(id){
+    const numId = Number(id);
+    const isAdd = overlay.adds.some(f=>f.id===numId);
+    if(isAdd){
+      overlay.adds = overlay.adds.map(f=> f.id===numId ? {...f, ...fields} : f);
+    } else {
+      overlay.edits[numId] = fields;
+    }
+    showToast('Registro atualizado.');
+  } else {
+    overlay.adds.push({ id: nextAddId++, created_at: Date.now(), ...fields });
+    showToast(auth ? 'Pergunta adicionada à base.' : 'Pergunta enviada! Ficará PENDENTE até ser respondida por um login autorizado.');
+  }
+  await saveOverlay();
+  closeModal();
+  renderGestaoTable();
+  renderDeptFilterUI();
+  updatePendCount();
+  renderPendentes();
+});
+
+function deleteFaq(id){
+  if(!isAuthorized()){ showToast('Apenas logins autorizados podem excluir.'); return; }
+  if(!confirm('Excluir este registro da base? Esta ação pode ser desfeita apenas restaurando a base original.')) return;
+  overlay.deletes.push(id);
+  saveOverlay();
+  renderGestaoTable();
+  renderDeptFilterUI();
+  updatePendCount();
+  renderPendentes();
+  showToast('Registro excluído.');
+}
+
+/* ---------------- import / export excel ---------------- */
+document.getElementById('import-file').addEventListener('change', (e)=>{
+  if(!isAuthorized()){ showToast('Apenas logins autorizados podem importar.'); e.target.value=''; return; }
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = async (evt)=>{
+    try{
+      const wb = XLSX.read(evt.target.result, {type:'array'});
+      const sheet = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(sheet, {defval:''});
+      let added = 0;
+      rows.forEach(row=>{
+        const norm = {};
+        Object.keys(row).forEach(k => norm[normalize(k)] = row[k]);
+        const pergunta = (norm['pergunta'] || '').toString().trim();
+        if(!pergunta) return;
+        overlay.adds.push({
+          id: nextAddId++,
+          created_at: Date.now(),
+          departamento: (norm['departamento'] || norm['dept'] || '').toString().trim(),
+          pergunta,
+          resposta: (norm['resposta'] || norm['resposta oficial'] || '').toString().trim(),
+          quem: (norm['quem procurar'] || norm['quem'] || '').toString().trim(),
+          obs: (norm['observacao'] || norm['observação'] || '').toString().trim(),
+        link: (norm['link do documento'] || norm['link'] || '').toString().trim(),
+        });
+        added++;
+      });
+      await saveOverlay();
+      renderGestaoTable();
+      renderDeptFilterUI();
+      updatePendCount();
+      renderPendentes();
+      showToast(`${added} pergunta(s) importada(s) com sucesso.`);
+    }catch(err){
+      showToast('Não foi possível importar este arquivo.');
+    }
+    e.target.value = '';
+  };
+  reader.readAsArrayBuffer(file);
+});
+
+document.getElementById('btn-export').addEventListener('click', ()=>{
+  const all = getAllFaqs();
+  const rows = all.map(f=>({
+    ID: f.id,
+    Departamento: f.departamento,
+    Pergunta: f.pergunta,
+    'Resposta Oficial': f.resposta,
+    'Quem Procurar': f.quem,
+    'Observação': f.obs,
+    'Link do Documento': f.link || '',
+    'Documento Anexo': (f.anexo && f.anexo.name) ? f.anexo.name : '',
+  }));
+  const ws = XLSX.utils.json_to_sheet(rows);
+  ws['!cols'] = [{wch:6},{wch:18},{wch:45},{wch:55},{wch:22},{wch:40},{wch:45},{wch:28}];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'FAQ D&P');
+  XLSX.writeFile(wb, 'faq-dp-base.xlsx');
+  showToast('Exportação concluída.');
+});
+
+document.getElementById('btn-reset').addEventListener('click', async ()=>{
+  if(!isAuthorized()){ showToast('Apenas logins autorizados podem restaurar a base.'); return; }
+  if(!confirm('Isso vai remover todas as inclusões, edições e exclusões manuais, e zerar o histórico de acessos. Continuar?')) return;
+  overlay = { edits:{}, deletes:[], adds:[] };
+  access = { counts:{} };
+  await saveOverlay();
+  await saveAccess();
+  nextAddId = Math.max(...FAQ_BASE.map(f=>f.id)) + 1;
+  renderGestaoTable();
+  renderDeptFilterUI();
+  renderPainel();
+  updatePendCount();
+  renderPendentes();
+  showToast('Base restaurada ao estado original.');
+});
+
+/* ---------------- toast ---------------- */
+let toastTimer = null;
+function showToast(msg){
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=> el.classList.remove('show'), 2600);
+}
+
+/* ---------------- login / acesso ---------------- */
+const loginOverlay = document.getElementById('login-overlay');
+function openLogin(){
+  document.getElementById('login-user').value = '';
+  document.getElementById('login-pass').value = '';
+  loginOverlay.classList.remove('hidden');
+  setTimeout(()=>{ const el=document.getElementById('login-user'); if(el) el.focus(); }, 50);
+}
+function closeLogin(){ loginOverlay.classList.add('hidden'); }
+function logout(){
+  currentUser = null; saveUser();
+  renderUserArea(); renderGestaoTable(); runSearch();
+  if(!modalOverlay.classList.contains('hidden')) closeModal();
+  showToast('Você saiu.');
+}
+function renderUserArea(){
+  const area = document.getElementById('user-area');
+  if(isAuthorized()){
+    area.innerHTML = `<span class="user-name">👤 ${escapeHtml(currentUser)}</span><button class="user-btn" id="btn-logout">Sair</button>`;
+    document.getElementById('btn-logout').addEventListener('click', logout);
+  } else {
+    area.innerHTML = `<button class="user-btn" id="btn-login">Entrar</button>`;
+    document.getElementById('btn-login').addEventListener('click', openLogin);
+  }
+  const imp = document.getElementById('import-label');
+  const reset = document.getElementById('btn-reset');
+  if(imp) imp.style.display = isAuthorized() ? '' : 'none';
+  if(reset) reset.style.display = isAuthorized() ? '' : 'none';
+  const tabPend = document.getElementById('tab-pendentes');
+  if(tabPend){
+    tabPend.style.display = isAuthorized() ? '' : 'none';
+    if(!isAuthorized() && tabPend.classList.contains('active')){
+      document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+      document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+      const c=document.querySelector('.tab-btn[data-view="consulta"]'); if(c) c.classList.add('active');
+      const vc=document.getElementById('view-consulta'); if(vc) vc.classList.add('active');
+    }
+  }
+  const tabPainel = document.getElementById('tab-painel');
+  if(tabPainel){
+    tabPainel.style.display = isAuthorized() ? '' : 'none';
+    if(!isAuthorized() && tabPainel.classList.contains('active')){
+      document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+      document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+      const c=document.querySelector('.tab-btn[data-view="consulta"]'); if(c) c.classList.add('active');
+      const vc=document.getElementById('view-consulta'); if(vc) vc.classList.add('active');
+    }
+  }
+  updatePendCount();
+  if(isAuthorized()) renderPendentes();
+}
+
+function getPendentes(){ return getAllFaqs().filter(isPending); }
+function updatePendCount(){
+  const el = document.getElementById('pend-count');
+  if(!el) return;
+  const n = getPendentes().length;
+  el.textContent = n ? String(n) : '';
+}
+function renderPendentes(){
+  const wrap = document.getElementById('pendentes-wrap');
+  if(!wrap) return;
+  if(!isAuthorized()){ wrap.innerHTML = `<div class="empty-state">Acesso restrito aos logins autorizados.</div>`; return; }
+  const pend = getPendentes().sort((a,b)=> (b.created_at||0)-(a.created_at||0));
+  if(pend.length === 0){
+    wrap.innerHTML = `<div class="empty-state"><div class="empty-title">Nenhuma pergunta pendente 🎉</div><div>Todas as perguntas da base já possuem resposta oficial.</div></div>`;
+    return;
+  }
+  wrap.innerHTML = pend.map(f=>{
+    const data = f.created_at ? new Date(f.created_at).toLocaleDateString('pt-BR') : '—';
+    return `<div class="pend-card">
+      <div class="pc-top">
+        <div style="min-width:0;flex:1;">
+          <div class="pc-q">${escapeHtml(f.pergunta)}</div>
+          <div class="pc-meta">
+            <span>📁 ${escapeHtml(f.departamento||'Geral')}</span>
+            <span>📅 ${data}</span>
+            <span class="badge-status pend">PENDENTE</span>
+          </div>
+        </div>
+        <button class="btn-accent" data-resp="${f.id}">Responder</button>
+      </div>
+    </div>`;
+  }).join('');
+  wrap.querySelectorAll('[data-resp]').forEach(btn=>{
+    btn.addEventListener('click', ()=> openModal(getFaqById(Number(btn.dataset.resp))));
+  });
+}
+document.getElementById('login-cancel').addEventListener('click', closeLogin);
+loginOverlay.addEventListener('click', (e)=>{ if(e.target === loginOverlay) closeLogin(); });
+document.getElementById('login-form').addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  const u = findUser(document.getElementById('login-user').value);
+  const pass = document.getElementById('login-pass').value;
+  if(!u){ showToast('Login não autorizado.'); return; }
+  if(pass !== ACCESS_PASSWORD){ showToast('Senha incorreta.'); return; }
+  currentUser = u; await saveUser();
+  closeLogin(); renderUserArea(); renderGestaoTable(); runSearch();
+  showToast('Bem-vindo(a), ' + u + '!');
+});
+
+/* ---------------- init ---------------- */
+(async function init(){
+  await loadStorage();
+  renderUserArea();
+  renderDeptFilterUI();
+  renderGestaoTable();
+})();
+</script>
+</body>
+</html>
